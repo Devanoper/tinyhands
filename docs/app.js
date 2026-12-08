@@ -3,6 +3,8 @@
 
 // Fill these in when they exist. An empty value hides the link instead of leaving a dead one.
 const SPACE_URL = "https://huggingface.co/spaces/Devansh303/tinyhands";     // e.g. "https://huggingface.co/spaces/<you>/tinyhands"
+// The live model. It draws words the page has no pre-rendered drawing for.
+const LIVE_API = "https://devansh303-tinyhands.hf.space";
 const LINKEDIN_URL = "";  // e.g. "https://www.linkedin.com/in/<you>"
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -12,6 +14,7 @@ const SHORT = { robust: "PPO robust", naive: "PPO naive", laptop: "PPO laptop", 
 
 let DATA = null, RUNS = null;
 let cur = { p: 0, a: 0 };
+let ticket = 0;                       // newest request wins when the user clicks quickly
 let raf = 0;
 const imgCache = new Map();
 
@@ -85,18 +88,89 @@ function loadImg(url) {
 }
 
 function buildPicker() {
-  const sel = $("#picker");
-  sel.innerHTML = DATA.items.map((it, i) => `<option value="${i}">${pad3(it.id)} / ${it.prompt}</option>`).join("");
-  sel.addEventListener("change", () => show(+sel.value, 0, true));
-  $("#prev").addEventListener("click", () => show((cur.p + DATA.items.length - 1) % DATA.items.length, 0, true));
-  $("#next").addEventListener("click", () => show((cur.p + 1) % DATA.items.length, 0, true));
-  $("#again").addEventListener("click", () => show(cur.p, (cur.a + 1) % DATA.items[cur.p].attempts.length, true));
+  const n = DATA.items.length, input = $("#word");
+  $("#words").innerHTML = DATA.items.map(it => `<option value="${it.prompt}">`).join("");
+  $("#prev").addEventListener("click", () => show(cur.p < 0 ? n - 1 : (cur.p + n - 1) % n, 0, true));
+  $("#next").addEventListener("click", () => show(cur.p < 0 ? 0 : (cur.p + 1) % n, 0, true));
+  $("#word-form").addEventListener("submit", e => { e.preventDefault(); go(input.value); });
+  // picking an entry from the list draws it straight away
+  input.addEventListener("input", e => {
+    if (e.inputType === "insertReplacementText" || (!e.inputType && input.value)) go(input.value);
+  });
+  $("#chips").addEventListener("click", e => {
+    const b = e.target.closest("button[data-w]"); if (!b) return;
+    input.value = b.dataset.w; go(b.dataset.w);
+  });
+}
+
+/* A known word replays its stored drawing; anything else goes to the live model. */
+function go(raw) {
+  const n = DATA.items.length;
+  const word = raw.trim().replace(/\s+/g, " ").slice(0, 40).toLowerCase();
+  if (!word) { cur.p >= 0 ? show(cur.p, (cur.a + 1) % DATA.items[cur.p].attempts.length, true) : drawLive(cur.word, cur.seed + 1); return; }
+  const base = word.replace(/^(a|an|the)\s+/, "");
+  const i = DATA.items.findIndex(it => it.prompt.toLowerCase() === base);
+  if (i >= 0) { cur.p === i ? show(i, (cur.a + 1) % DATA.items[i].attempts.length, true) : show(i, 0, true); return; }
+  drawLive(base, cur.p < 0 && cur.word === base ? cur.seed + 1 : 0);
+}
+
+async function fetchStrip(word, seed, signal) {
+  const post = await fetch(`${LIVE_API}/gradio_api/call/strip`, {
+    method: "POST", headers: { "Content-Type": "application/json" }, signal,
+    body: JSON.stringify({ data: [word, 1, seed] }),
+  });
+  if (!post.ok) throw new Error("HTTP " + post.status);
+  const { event_id } = await post.json();
+  const res = await fetch(`${LIVE_API}/gradio_api/call/strip/${event_id}`, { signal });
+  const text = await res.text();                     // server-sent events; the last one carries the result
+  const m = text.match(/event: complete\s+data: (.*)/);
+  if (!m) throw new Error("no result");
+  return JSON.parse(m[1])[0];                        // a data: URL holding the strip
+}
+
+async function drawLive(word, seed) {
+  const my = ++ticket;
+  cur = { p: -1, a: 0, word, seed };
+  cancelAnimationFrame(raf);
+  const W = word.toUpperCase();
+  $("#word").value = word;
+  $("#stage-id").textContent = `LIVE / ${W}`;
+  $("#ro-prompt").textContent = W;
+  $("#ro-mode").textContent = "LIVE MODEL";
+  $("#ro-attempt").textContent = `SEED ${seed}`;
+  $("#stroke-count").textContent = "00/12";
+  $("#live-note").hidden = true;
+  const v = $("#verdict"); v.className = "verdict info"; v.textContent = "ASKING THE MODEL…";
+  const paper = $("#canvas").parentElement;
+  { const c = $("#canvas"), x = c.getContext("2d"); x.globalAlpha = 1; x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); }  // blank page
+  paper.classList.add("loading");
+  // a sleeping Space needs a while to wake up; say so rather than look broken
+  const slow = setTimeout(() => { if (my === ticket) v.textContent = "WAKING THE MODEL (UP TO A MINUTE)…"; }, 4000);
+  const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), 90000);
+  try {
+    const url = await fetchStrip(word, seed, ctl.signal);
+    const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    if (my !== ticket) return;
+    paper.classList.remove("loading");
+    setVerdict(null);
+    animate(im, { frames: 13, custom: true }, { prompt: word });
+  } catch (e) {
+    if (my !== ticket) return;
+    paper.classList.remove("loading");
+    v.className = "verdict bad"; v.textContent = "LIVE MODEL UNREACHABLE";
+    const note = $("#live-note");
+    note.innerHTML = `Could not reach the live model (the Space may be asleep or busy). Try again in a minute, or <a href="${SPACE_URL}" target="_blank" rel="noopener">open it on Hugging Face ↗</a>.`;
+    note.hidden = false;
+  } finally { clearTimeout(slow); clearTimeout(kill); }
 }
 
 async function show(p, a, play) {
+  ticket++;
+  $("#canvas").parentElement.classList.remove("loading");
+  $("#live-note").hidden = true;
   cur = { p, a };
   const it = DATA.items[p], at = it.attempts[a];
-  $("#picker").value = p;
+  $("#word").value = it.prompt;
   $("#stage-id").textContent = `${pad3(it.id)} / ${it.prompt.toUpperCase()}`;
   $("#ro-prompt").textContent = it.prompt.toUpperCase();
   $("#ro-mode").textContent = at.mode.toUpperCase();
@@ -123,6 +197,7 @@ function setVerdict(at, it) {
   const v = $("#verdict");
   v.className = "verdict";
   if (!at) { v.textContent = "…"; return; }
+  if (at.custom) { v.classList.add("info"); v.textContent = "NOT JUDGED (UNSEEN WORD)"; return; }
   const pct = Math.round(at.judge_p * 100);
   if (at.judge_ok) { v.classList.add("ok"); v.textContent = `${it.prompt.toUpperCase()} ✓ ${pct}%`; }
   else { v.classList.add("bad"); v.textContent = `${at.judge_guess.toUpperCase()} ✗ (WANTED ${it.prompt.toUpperCase()})`; }
@@ -148,7 +223,7 @@ function animate(im, at, it) {
     const local = (t - k * (STROKE + HOLD)) / STROKE;
     drawFrame(im, k);
     if (local > 0) drawFrame(im, k + 1, ease(Math.min(1, local)), false);
-    if (k !== lastShown) { lastShown = k; $("#stroke-count").textContent = `${pad2(k + 1)}/${pad2(n)}`; }
+    if (k !== lastShown) { lastShown = k; $("#stroke-count").textContent = `${pad2(k + 1)}/${pad2(n)}`; dispatchEvent(new Event("tinyhands:stroke")); }
     raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);

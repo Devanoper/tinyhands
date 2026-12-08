@@ -65,13 +65,19 @@
           <div><dt>JUDGE:</dt><dd id="verdict" class="verdict">…</dd></div>
         </dl>
       </div>
-      <div class="stage-controls">
-        <button id="prev" class="ghost" aria-label="Previous prompt">&lsaquo;</button>
-        <label class="picker"><span class="sr">Prompt</span><select id="picker"></select></label>
-        <button id="next" class="ghost" aria-label="Next prompt">&rsaquo;</button>
-        <button id="again" class="solid">Draw again</button>
-      </div>
-      <figcaption class="mono tiny">Replayed from the trained policy. The judge is a different CLIP (ViT-B-16, LAION-2B) that the agent never trained against. Wrong verdicts are shown too.</figcaption>
+      <form class="stage-controls" id="word-form" autocomplete="off">
+        <button type="button" id="prev" class="ghost" aria-label="Previous prompt">&lsaquo;</button>
+        <label class="picker"><span class="sr">Word to draw</span>
+          <input id="word" list="words" placeholder="type any word, or pick one" maxlength="40" spellcheck="false" autocapitalize="off">
+          <datalist id="words"></datalist></label>
+        <button type="button" id="next" class="ghost" aria-label="Next prompt">&rsaquo;</button>
+        <button type="submit" id="again" class="solid">Draw</button>
+      </form>
+      <p class="chips mono tiny" id="chips"><span>Never seen:</span>
+        <button type="button" class="try" data-w="dragon">dragon</button><button type="button" class="try" data-w="pizza">pizza</button><button type="button" class="try" data-w="robot">robot</button><button type="button" class="try" data-w="banana">banana</button><button type="button" class="try" data-w="rocket">rocket</button>
+      </p>
+      <p class="live-note mono tiny" id="live-note" hidden></p>
+      <figcaption class="mono tiny">Pick one of the twenty words it learned, or type anything. The twenty are replayed with the verdict of a different CLIP (ViT-B-16, LAION-2B) that the agent never trained against, wrong verdicts included. Any other word is drawn live by the model on Hugging Face, and mostly comes out as a scribble (<a href="#notes">see why</a>).</figcaption>
     </figure>
   </div>
 </section>
@@ -111,7 +117,8 @@
       <svg class="schem" viewBox="0 0 420 300" role="img" aria-label="Diagram: an action and motor noise combine into a stroke that is drawn onto the page, which is scored.">
         <g class="ln"><path d="M210 76 V108 M210 168 V198 M116 138 H148 M272 138 H300 M242 221 H340"/><path class="dash" d="M84 168 V236"/></g>
         <g class="bx"><rect x="178" y="30" width="64" height="46"/><rect x="52" y="108" width="64" height="60"/><rect class="dark" x="148" y="108" width="124" height="60"/><rect x="300" y="108" width="64" height="60"/><rect x="178" y="198" width="64" height="46"/><rect class="ghost" x="340" y="198" width="64" height="46"/><rect x="50" y="236" width="68" height="38"/></g>
-        <circle class="sig" cx="210" cy="221" r="22"/>
+        <circle class="sig" id="sig1" cx="210" cy="221" r="22"/>
+        <rect class="pkt" id="pkt1" width="9" height="9" x="-5" y="-5"/><rect class="pkt blue" id="pkt1b" width="9" height="9" x="-5" y="-5"/>
         <g class="tx mono"><text x="210" y="58" text-anchor="middle">PAGE</text><text x="84" y="143" text-anchor="middle">ACTION</text><text class="inv" x="210" y="143" text-anchor="middle">STROKE</text><text x="332" y="143" text-anchor="middle">GRAIN</text><text x="210" y="226" text-anchor="middle">SCORE</text><text class="faint" x="372" y="226" text-anchor="middle">CLIP</text><text x="84" y="259" text-anchor="middle">NOISE</text></g>
       </svg>
       <h3>A toddler&rsquo;s page.</h3>
@@ -121,7 +128,7 @@
       <p class="strip mono">02 / AGENT &middot; PROMPT &middot; CANVAS &middot; FILM</p>
       <svg class="schem" viewBox="0 0 420 300" role="img" aria-label="Diagram: a prompt stream and a canvas stream overlap in a single policy network.">
         <g class="orb"><circle cx="165" cy="140" r="96"/><circle cx="255" cy="140" r="96"/></g>
-        <g class="nodes"><rect class="c1" x="82" y="118" width="11" height="11"/><rect class="c2" x="206" y="38" width="11" height="11"/><rect class="c3" x="206" y="238" width="11" height="11"/><rect class="c4" x="338" y="152" width="11" height="11"/><rect class="c5" x="136" y="52" width="11" height="11"/></g>
+        <g class="nodes" id="nodes2"><rect class="c1" x="82" y="118" width="11" height="11"/><rect class="c2" x="206" y="38" width="11" height="11"/><rect class="c3" x="206" y="238" width="11" height="11"/><rect class="c4" x="338" y="152" width="11" height="11"/><rect class="c5" x="136" y="52" width="11" height="11"/></g>
         <g class="tag"><rect x="30" y="168" width="104" height="26"/><rect x="286" y="68" width="96" height="26"/><rect class="out" x="178" y="124" width="64" height="26"/></g>
         <g class="tx mono"><text class="inv" x="82" y="185" text-anchor="middle">PROMPT / 512</text><text class="inv" x="334" y="85" text-anchor="middle">CANVAS / 64&sup2;</text><text x="210" y="142" text-anchor="middle">1.16M</text></g>
       </svg>
@@ -133,9 +140,10 @@
       <svg class="schem" viewBox="0 0 420 300" role="img" aria-label="Diagram: a score region and rising reward arcs.">
         <rect class="frame" x="40" y="40" width="130" height="110"/>
         <g class="bx"><rect class="frame2" x="150" y="96" width="220" height="150"/></g>
-        <rect class="block" x="150" y="96" width="60" height="58"/>
+        <rect class="block" id="block3" x="150" y="96" width="60" height="58"/>
         <g class="corner"><rect x="146" y="92" width="9" height="9"/><rect x="365" y="241" width="9" height="9"/><rect x="146" y="241" width="9" height="9"/></g>
-        <g class="arcs"><path d="M178 246 A 40 40 0 0 1 258 246"/><path d="M206 246 A 52 52 0 0 1 310 246"/><path d="M236 246 A 60 60 0 0 1 356 246"/></g>
+        <g class="arcs" id="arcs3"><path d="M178 246 A 40 40 0 0 1 258 246"/><path d="M206 246 A 52 52 0 0 1 310 246"/><path d="M236 246 A 60 60 0 0 1 356 246"/></g>
+        <g class="riders" id="riders3"><rect width="9" height="9" x="-5" y="-5" class="r1"/><rect width="9" height="9" x="-5" y="-5" class="r2"/><rect width="9" height="9" x="-5" y="-5" class="r3"/></g>
         <g class="tag"><rect x="258" y="72" width="112" height="26"/></g>
         <g class="tx mono"><text class="inv" x="314" y="89" text-anchor="middle">SCORE / CLIP</text><text class="faint" x="338" y="118" text-anchor="middle">&Delta; PER STROKE</text><text class="tiny-t" x="154" y="146">MINUS MEAN</text></g>
       </svg>
@@ -286,6 +294,7 @@
   </div>
 </footer>
 
+<script src="fx.js" defer></script>
 <script src="app.js" defer></script>
 </body>
 </html>
