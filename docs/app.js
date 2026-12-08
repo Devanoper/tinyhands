@@ -20,9 +20,9 @@ const imgCache = new Map();
 
 /* ---------- boot ---------- */
 async function boot() {
+  setupReveal();                   // first, so nothing below can leave sections hidden
   if (LINKEDIN_URL) { $("#linkedin").href = LINKEDIN_URL; $("#linkedin").hidden = false; }
   setupManifesto();
-  setupReveal();
   try {
     [DATA, RUNS] = await Promise.all([
       fetch("data/drawings.json").then(r => r.json()),
@@ -59,7 +59,8 @@ function setupManifesto() {
 
 function setupReveal() {
   const els = document.querySelectorAll(".reveal");
-  if (reduceMotion || !("IntersectionObserver" in window)) { els.forEach(e => e.classList.add("in")); return; }
+  if (reduceMotion || !("IntersectionObserver" in window)) return;   // without html.js the CSS never hides them
+  document.documentElement.classList.add("js");
   const io = new IntersectionObserver(es => es.forEach(e => {
     if (e.isIntersecting) { e.target.classList.add("in"); io.unobserve(e.target); }
   }), { threshold: 0.12 });

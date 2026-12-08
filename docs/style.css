@@ -253,9 +253,9 @@ details p { margin: 0 0 22px; max-width: 62ch; color: #2a2823; }
 .foot-links a { text-underline-offset: 5px; }
 .foot .big { font: 500 clamp(64px, 17vw, 260px)/0.8 var(--display); letter-spacing: -0.045em; margin: 36px 0 -0.08em; white-space: nowrap; user-select: none; color: var(--cream); }
 
-/* reveal on scroll */
-.reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s ease; }
-.reveal.in { opacity: 1; transform: none; }
+/* reveal on scroll: only hidden once app.js has started (html.js), so a script failure never blanks the page */
+.js .reveal { opacity: 0; transform: translateY(18px); transition: opacity .7s ease, transform .7s ease; }
+.js .reveal.in { opacity: 1; transform: none; }
 
 @media (max-width: 1000px) {
   .hero-grid, .block-head { grid-template-columns: 1fr; }
@@ -284,7 +284,7 @@ details p { margin: 0 0 22px; max-width: 62ch; color: #2a2823; }
 }
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  .reveal { opacity: 1; transform: none; transition: none; }
+  .js .reveal { opacity: 1; transform: none; transition: none; }
   .bar { transition: none; }
   .manifesto .w.cur::after { animation: none; }
 }
