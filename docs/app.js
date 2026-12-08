@@ -279,7 +279,9 @@ const HELDOUT = ["dog", "rocket", "ice cream cone", "airplane", "spider"];
 function buildPad() {
   const c = $("#pad"), ctx = c.getContext("2d");
   const maxStrokes = DATA.meta.n_strokes;
-  let strokes = [], live = null, color = CRAYONS[0][1], thick = false, asking = 0;
+  let strokes = [], live = null, color = CRAYONS[0][1], thick = false;
+  let asking = 0, judgeTimer = 0, shownLabel = null;   // asking: id of the newest request; older replies are dropped
+  const pct = p => (p < 0.01 ? "<1" : p > 0.99 ? ">99" : Math.round(p * 100)) + "%";
 
   $("#pad-words").textContent = [...DATA.items.map(it => it.prompt), ...HELDOUT].join(" · ");
   $("#swatches").innerHTML = CRAYONS.map(([name, hex], i) =>
@@ -304,11 +306,12 @@ function buildPad() {
     ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
     strokes.forEach(drawStroke); if (live) drawStroke(live);
   };
+  // every change to the drawing updates the counter and asks the judge again
   const update = () => {
     $("#pad-count").textContent = `${pad2(strokes.length)}/${pad2(maxStrokes)} STROKES`;
-    $("#pad-ask").disabled = !strokes.length || asking;
     $("#pad-undo").disabled = $("#pad-clear").disabled = !strokes.length;
-    if ($("#pad-result .guess")) $("#pad-result").classList.add("stale");   // the shown guess is for an older drawing
+    clearTimeout(judgeTimer);
+    judgeTimer = setTimeout(judge, 120);   // a quick burst of undos sends one request
   };
   const pos = e => {
     const r = c.getBoundingClientRect();
@@ -327,43 +330,104 @@ function buildPad() {
   c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
   $("#pad-undo").addEventListener("click", () => { strokes.pop(); paint(); update(); });
   $("#pad-clear").addEventListener("click", () => { strokes = []; paint(); update(); });
-  $("#pad-ask").addEventListener("click", ask);
   paint();
 
-  async function ask() {
-    const my = ++asking, box = $("#pad-result");
+  const status = (text, bad = false) => {
+    const s = $("#pad-status");
+    s.textContent = text ? `/ ${text}` : "";
+    s.classList.toggle("bad", bad);
+  };
+
+  async function judge() {
+    const my = ++asking;
+    if (!strokes.length) { reset(); return; }
+    status("JUDGING…");
     const small = document.createElement("canvas");
     small.width = small.height = 256;
     small.getContext("2d").drawImage(c, 0, 0, 256, 256);
-    $("#pad-ask").disabled = true;
-    box.classList.remove("stale");
-    box.innerHTML = `<p class="mono tiny muted pad-wait">ASKING THE JUDGE…</p>`;
-    const slow = setTimeout(() => { if (my === asking) box.innerHTML = `<p class="mono tiny muted pad-wait">WAKING THE MODEL (UP TO A MINUTE)…</p>`; }, 4000);
+    const slow = setTimeout(() => { if (my === asking) status("WAKING THE MODEL (UP TO A MINUTE)…"); }, 4000);
     const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), 90000);
     try {
       const top = JSON.parse(await callSpace("judge", [small.toDataURL("image/png")], ctl.signal));
-      if (my === asking) showGuess(top);
+      if (my === asking && strokes.length) { showGuess(top); status(""); }
     } catch (e) {
-      if (my === asking) box.innerHTML = `<p class="live-note dark">Could not reach the judge (the Space may be asleep or busy). Try again in a minute.</p>`;
+      if (my === asking) status("COULD NOT REACH IT, TRY ANOTHER STROKE", true);
     } finally {
       clearTimeout(slow); clearTimeout(kill);
-      if (my === asking) { asking = 0; $("#pad-ask").disabled = !strokes.length; }
     }
   }
 
+  // back to the word list, as before the first stroke
+  function reset() {
+    status(""); shownLabel = null;
+    $("#pad-live").hidden = true; $("#pad-intro").hidden = false;
+    $("#pad-guess").replaceChildren(); $("#pad-bars").replaceChildren(); $("#pad-agent").replaceChildren();
+  }
+
   function showGuess(top) {
-    const best = top[0], i = DATA.items.findIndex(it => it.prompt === best.label);
-    const pct = p => (p < 0.01 ? "<1" : p > 0.99 ? ">99" : Math.round(p * 100)) + "%";
-    const agent = i >= 0
+    $("#pad-intro").hidden = true; $("#pad-live").hidden = false;
+    const best = top[0];
+    if (best.label !== shownLabel) { swapWord(best.label); showAgent(best.label); shownLabel = best.label; }
+    $("#pad-sure").textContent = `${pct(best.p)} sure`;
+    updateBars(top);
+  }
+
+  // the old word slides up and out while the new one rises in
+  function swapWord(label) {
+    const box = $("#pad-guess"), old = box.querySelector("span:not(.out)");
+    const span = document.createElement("span");
+    span.textContent = label;
+    if (reduceMotion) { box.replaceChildren(span); return; }
+    span.className = "in";
+    box.appendChild(span);
+    if (old) {
+      old.classList.add("out");
+      setTimeout(() => old.remove(), 500);
+    }
+    span.getBoundingClientRect();          // commit the start position before animating
+    span.classList.remove("in");
+  }
+
+  // bars keep their identity per word: they slide to their new rank and resize, new words fade in
+  function updateBars(top) {
+    const ol = $("#pad-bars");
+    const before = new Map([...ol.children].map(li => [li.dataset.label, li.getBoundingClientRect().top]));
+    const existing = new Map([...ol.children].map(li => [li.dataset.label, li]));
+    const rows = top.map(g => {
+      let li = existing.get(g.label);
+      if (!li) {
+        li = document.createElement("li");
+        li.dataset.label = g.label;
+        li.innerHTML = `<span></span><i style="width:0"></i><span></span>`;
+      }
+      li.children[0].textContent = g.label;
+      li.children[2].textContent = pct(g.p);
+      return li;
+    });
+    ol.replaceChildren(...rows);
+    rows.forEach((li, k) => {
+      const was = before.get(li.dataset.label);
+      if (!reduceMotion) {
+        if (was == null) li.animate([{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { duration: 350, easing: "ease-out" });
+        else if (was !== li.getBoundingClientRect().top) {
+          li.animate([{ transform: `translateY(${was - li.getBoundingClientRect().top}px)` }, { transform: "none" }],
+            { duration: 450, easing: "cubic-bezier(.2,.7,.2,1)" });
+        }
+      }
+      const bar = li.children[1];
+      bar.getBoundingClientRect();         // so a new bar grows from zero
+      bar.style.width = Math.max(1, top[k].p * 100) + "%";
+    });
+  }
+
+  function showAgent(label) {
+    const i = DATA.items.findIndex(it => it.prompt === label), box = $("#pad-agent");
+    box.innerHTML = i >= 0
       ? `<button type="button" class="agent-cmp" data-i="${i}"><img src="thumbs/${DATA.items[i].slug}.webp" alt="" width="96" height="96">
-           <span>The agent&rsquo;s ${best.label}<small class="mono">watch it draw &uarr;</small></span></button>`
-      : `<p class="mono tiny muted">The agent never learned &ldquo;${best.label}&rdquo;, so there is no drawing of its own to compare.</p>`;
-    $("#pad-result").innerHTML = `
-      <p class="label mono">THE JUDGE SAYS</p>
-      <p class="guess">${best.label}<small>${pct(best.p)} sure</small></p>
-      <ol class="guess-bars">${top.map(g => `<li><span>${g.label}</span><i style="width:${Math.max(1, g.p * 100)}%"></i><span>${pct(g.p)}</span></li>`).join("")}</ol>
-      ${agent}`;
-    const b = $("#pad-result .agent-cmp");
+           <span>The agent&rsquo;s ${label}<small class="mono">watch it draw &uarr;</small></span></button>`
+      : `<p class="mono tiny muted">The agent never learned &ldquo;${label}&rdquo;, so there is no drawing of its own to compare.</p>`;
+    if (!reduceMotion) box.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300 });
+    const b = box.querySelector(".agent-cmp");
     if (b) b.addEventListener("click", () => {
       stopAuto(); show(+b.dataset.i, 0);
       $("#demo").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });

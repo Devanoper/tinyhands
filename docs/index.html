@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="thumbs/sun.webp">
-<link rel="stylesheet" href="style.css?v=20261208e">
+<link rel="stylesheet" href="style.css?v=20261208f">
 </head>
 <body>
 <a class="skip" href="#demo">Skip to the demo</a>
@@ -113,7 +113,7 @@
     <header class="block-head reveal">
       <p class="label mono">YOUR TURN / 25 WORDS</p>
       <h2>Now you draw.</h2>
-      <p class="sub">Same rules as the agent: ten crayons, twelve strokes. Then the judge that graded it guesses what you drew. Nothing you draw is saved.</p>
+      <p class="sub">Same rules as the agent: ten crayons, twelve strokes. The judge that graded it guesses after every stroke you make. Nothing you draw is saved.</p>
     </header>
     <div class="pad reveal">
       <div>
@@ -131,10 +131,16 @@
         </div>
       </div>
       <div class="pad-side">
-        <button type="button" class="btn ask" id="pad-ask" disabled>Ask the judge</button>
-        <div class="pad-result" id="pad-result" aria-live="polite">
-          <p class="mono tiny muted">It picks from these 25 words, the 20 the agent learned and 5 it never saw:</p>
+        <p class="label mono">THE JUDGE <span class="pad-status" id="pad-status" aria-live="polite"></span></p>
+        <div class="pad-intro" id="pad-intro">
+          <p class="mono tiny muted">Start drawing. It picks from these 25 words, the 20 the agent learned and 5 it never saw:</p>
           <p class="words mono tiny" id="pad-words"></p>
+        </div>
+        <div class="pad-live" id="pad-live" hidden>
+          <div class="guess" id="pad-guess" aria-live="polite"></div>
+          <p class="guess-sure mono" id="pad-sure"></p>
+          <ol class="guess-bars" id="pad-bars"></ol>
+          <div id="pad-agent"></div>
         </div>
       </div>
     </div>
@@ -335,7 +341,7 @@
   </div>
 </footer>
 
-<script src="fx.js?v=20261208e" defer></script>
-<script src="app.js?v=20261208e" defer></script>
+<script src="fx.js?v=20261208f" defer></script>
+<script src="app.js?v=20261208f" defer></script>
 </body>
 </html>

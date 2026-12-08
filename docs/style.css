@@ -136,21 +136,21 @@ button:active { transform: scale(0.97); }
 .pad-btns { display: flex; gap: 6px; }
 .light button.ghost[aria-pressed="true"] { background: var(--ink); color: var(--cream); }
 .light button:disabled { opacity: 0.35; cursor: not-allowed; }
-.ask { border: 0; cursor: pointer; font: 500 17px var(--display); padding: 15px 26px; }
-.ask:disabled { opacity: 0.35; cursor: not-allowed; transform: none; box-shadow: none; }
-.ask:not(:disabled):hover { box-shadow: 3px 3px 0 var(--ink); }
-.pad-result { margin-top: 32px; transition: opacity .2s; }
-.pad-result.stale { opacity: 0.4; }
 .muted { color: var(--soft); }
 .words { line-height: 1.9; color: var(--ink); max-width: 46ch; }
-.pad-wait { animation: blink 1s steps(1) infinite; }
-.live-note.dark { color: var(--bad); }
-.guess { font: 500 clamp(44px, 5.6vw, 80px)/1 var(--display); letter-spacing: -0.035em; margin: 10px 0 24px; }
-.guess small { display: block; margin-top: 10px; font: 400 13px var(--mono); letter-spacing: 0.02em; color: var(--soft); }
+.pad-side .label { margin-bottom: 18px; }
+.pad-status { margin-left: 6px; color: var(--soft); animation: blink 1s steps(1) infinite; }
+.pad-status.bad { color: var(--bad); animation: none; }
+.pad-status:empty { display: none; }
+.guess { position: relative; height: 1.2em; overflow: hidden; font: 500 clamp(38px, 4.8vw, 70px)/1.15 var(--display); letter-spacing: -0.035em; margin: 0; }
+.guess span { position: absolute; left: 0; top: 0; white-space: nowrap; transition: transform .5s cubic-bezier(.2, .7, .2, 1), opacity .5s; }
+.guess span.in { transform: translateY(100%); opacity: 0; }
+.guess span.out { transform: translateY(-100%); opacity: 0; }
+.guess-sure { margin: 10px 0 24px; font-size: 13px; color: var(--soft); }
+.guess-bars i { display: block; height: 10px; background: #8d877e; border-radius: 0 3px 3px 0; transition: width .45s cubic-bezier(.2, .7, .2, 1), background .3s; }
 .guess-bars { list-style: none; padding: 0; margin: 0 0 28px; display: grid; gap: 8px; max-width: 440px; }
 .guess-bars li { display: grid; grid-template-columns: 116px 1fr 40px; gap: 10px; align-items: center; font: 400 12px var(--mono); }
 .guess-bars li span:last-child { text-align: right; }
-.guess-bars i { display: block; height: 10px; background: #8d877e; border-radius: 0 3px 3px 0; }
 .guess-bars li:first-child i { background: var(--s1); }
 .agent-cmp { all: unset; cursor: pointer; display: flex; gap: 16px; align-items: center; padding: 10px 16px 10px 10px; border: 1px dashed var(--rule-strong); }
 .agent-cmp:hover { border-style: solid; box-shadow: 4px 4px 0 var(--signal); }
