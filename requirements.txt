@@ -1,0 +1,8 @@
+torch
+numpy
+gymnasium
+open_clip_torch
+pillow
+imageio
+gradio
+-e .
