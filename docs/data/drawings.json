@@ -1,0 +1,792 @@
+{
+ "meta": {
+  "checkpoint": "runs/robust/best.pt",
+  "n_strokes": 12,
+  "frame": 256,
+  "judge": "ViT-B-16 / LAION-2B",
+  "judge_ok": 61,
+  "judge_total": 80
+ },
+ "items": [
+  {
+   "id": 1,
+   "prompt": "sun",
+   "slug": "sun",
+   "attempts": [
+    {
+     "strip": "strips/sun_0.webp",
+     "frames": 13,
+     "judge_guess": "sun",
+     "judge_ok": true,
+     "judge_p": 0.963,
+     "mode": "mean action"
+    },
+    {
+     "strip": "strips/sun_1.webp",
+     "frames": 13,
+     "judge_guess": "spider",
+     "judge_ok": false,
+     "judge_p": 0.074,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/sun_2.webp",
+     "frames": 13,
+     "judge_guess": "sun",
+     "judge_ok": true,
+     "judge_p": 0.993,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/sun_3.webp",
+     "frames": 13,
+     "judge_guess": "sun",
+     "judge_ok": true,
+     "judge_p": 0.49,
+     "mode": "sampled"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "prompt": "house",
+   "slug": "house",
+   "attempts": [
+    {
+     "strip": "strips/house_0.webp",
+     "frames": 13,
+     "judge_guess": "house",
+     "judge_ok": true,
+     "judge_p": 1.0,
+     "mode": "mean action"
+    },
+    {
+     "strip": "strips/house_1.webp",
+     "frames": 13,
+     "judge_guess": "house",
+     "judge_ok": true,
+     "judge_p": 0.416,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/house_2.webp",
+     "frames": 13,
+     "judge_guess": "snowman",
+     "judge_ok": false,
+     "judge_p": 0.07,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/house_3.webp",
+     "frames": 13,
+     "judge_guess": "house",
+     "judge_ok": true,
+     "judge_p": 0.996,
+     "mode": "sampled"
+    }
+   ]
+  },
+  {
+   "id": 3,
+   "prompt": "tree",
+   "slug": "tree",
+   "attempts": [
+    {
+     "strip": "strips/tree_0.webp",
+     "frames": 13,
+     "judge_guess": "tree",
+     "judge_ok": true,
+     "judge_p": 0.994,
+     "mode": "mean action"
+    },
+    {
+     "strip": "strips/tree_1.webp",
+     "frames": 13,
+     "judge_guess": "tree",
+     "judge_ok": true,
+     "judge_p": 0.987,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/tree_2.webp",
+     "frames": 13,
+     "judge_guess": "tree",
+     "judge_ok": true,
+     "judge_p": 0.995,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/tree_3.webp",
+     "frames": 13,
+     "judge_guess": "tree",
+     "judge_ok": true,
+     "judge_p": 0.685,
+     "mode": "sampled"
+    }
+   ]
+  },
+  {
+   "id": 4,
+   "prompt": "cat",
+   "slug": "cat",
+   "attempts": [
+    {
+     "strip": "strips/cat_0.webp",
+     "frames": 13,
+     "judge_guess": "cat",
+     "judge_ok": true,
+     "judge_p": 0.934,
+     "mode": "mean action"
+    },
+    {
+     "strip": "strips/cat_1.webp",
+     "frames": 13,
+     "judge_guess": "cat",
+     "judge_ok": true,
+     "judge_p": 0.983,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/cat_2.webp",
+     "frames": 13,
+     "judge_guess": "cat",
+     "judge_ok": true,
+     "judge_p": 0.812,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/cat_3.webp",
+     "frames": 13,
+     "judge_guess": "cat",
+     "judge_ok": true,
+     "judge_p": 0.915,
+     "mode": "sampled"
+    }
+   ]
+  },
+  {
+   "id": 5,
+   "prompt": "fish",
+   "slug": "fish",
+   "attempts": [
+    {
+     "strip": "strips/fish_0.webp",
+     "frames": 13,
+     "judge_guess": "fish",
+     "judge_ok": true,
+     "judge_p": 1.0,
+     "mode": "mean action"
+    },
+    {
+     "strip": "strips/fish_1.webp",
+     "frames": 13,
+     "judge_guess": "fish",
+     "judge_ok": true,
+     "judge_p": 0.973,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/fish_2.webp",
+     "frames": 13,
+     "judge_guess": "fish",
+     "judge_ok": true,
+     "judge_p": 0.977,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/fish_3.webp",
+     "frames": 13,
+     "judge_guess": "fish",
+     "judge_ok": true,
+     "judge_p": 0.868,
+     "mode": "sampled"
+    }
+   ]
+  },
+  {
+   "id": 6,
+   "prompt": "flower",
+   "slug": "flower",
+   "attempts": [
+    {
+     "strip": "strips/flower_0.webp",
+     "frames": 13,
+     "judge_guess": "flower",
+     "judge_ok": true,
+     "judge_p": 0.986,
+     "mode": "mean action"
+    },
+    {
+     "strip": "strips/flower_1.webp",
+     "frames": 13,
+     "judge_guess": "flower",
+     "judge_ok": true,
+     "judge_p": 0.934,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/flower_2.webp",
+     "frames": 13,
+     "judge_guess": "flower",
+     "judge_ok": true,
+     "judge_p": 0.84,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/flower_3.webp",
+     "frames": 13,
+     "judge_guess": "flower",
+     "judge_ok": true,
+     "judge_p": 0.919,
+     "mode": "sampled"
+    }
+   ]
+  },
+  {
+   "id": 7,
+   "prompt": "car",
+   "slug": "car",
+   "attempts": [
+    {
+     "strip": "strips/car_0.webp",
+     "frames": 13,
+     "judge_guess": "car",
+     "judge_ok": true,
+     "judge_p": 0.993,
+     "mode": "mean action"
+    },
+    {
+     "strip": "strips/car_1.webp",
+     "frames": 13,
+     "judge_guess": "boat",
+     "judge_ok": false,
+     "judge_p": 0.072,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/car_2.webp",
+     "frames": 13,
+     "judge_guess": "spider",
+     "judge_ok": false,
+     "judge_p": 0.2,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/car_3.webp",
+     "frames": 13,
+     "judge_guess": "car",
+     "judge_ok": true,
+     "judge_p": 1.0,
+     "mode": "sampled"
+    }
+   ]
+  },
+  {
+   "id": 8,
+   "prompt": "star",
+   "slug": "star",
+   "attempts": [
+    {
+     "strip": "strips/star_0.webp",
+     "frames": 13,
+     "judge_guess": "spider",
+     "judge_ok": false,
+     "judge_p": 0.04,
+     "mode": "mean action"
+    },
+    {
+     "strip": "strips/star_1.webp",
+     "frames": 13,
+     "judge_guess": "spider",
+     "judge_ok": false,
+     "judge_p": 0.005,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/star_2.webp",
+     "frames": 13,
+     "judge_guess": "spider",
+     "judge_ok": false,
+     "judge_p": 0.004,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/star_3.webp",
+     "frames": 13,
+     "judge_guess": "spider",
+     "judge_ok": false,
+     "judge_p": 0.001,
+     "mode": "sampled"
+    }
+   ]
+  },
+  {
+   "id": 9,
+   "prompt": "heart",
+   "slug": "heart",
+   "attempts": [
+    {
+     "strip": "strips/heart_0.webp",
+     "frames": 13,
+     "judge_guess": "heart",
+     "judge_ok": true,
+     "judge_p": 0.998,
+     "mode": "mean action"
+    },
+    {
+     "strip": "strips/heart_1.webp",
+     "frames": 13,
+     "judge_guess": "heart",
+     "judge_ok": true,
+     "judge_p": 0.992,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/heart_2.webp",
+     "frames": 13,
+     "judge_guess": "heart",
+     "judge_ok": true,
+     "judge_p": 0.305,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/heart_3.webp",
+     "frames": 13,
+     "judge_guess": "heart",
+     "judge_ok": true,
+     "judge_p": 0.989,
+     "mode": "sampled"
+    }
+   ]
+  },
+  {
+   "id": 10,
+   "prompt": "smiley face",
+   "slug": "smiley-face",
+   "attempts": [
+    {
+     "strip": "strips/smiley-face_0.webp",
+     "frames": 13,
+     "judge_guess": "smiley face",
+     "judge_ok": true,
+     "judge_p": 0.998,
+     "mode": "mean action"
+    },
+    {
+     "strip": "strips/smiley-face_1.webp",
+     "frames": 13,
+     "judge_guess": "smiley face",
+     "judge_ok": true,
+     "judge_p": 0.99,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/smiley-face_2.webp",
+     "frames": 13,
+     "judge_guess": "smiley face",
+     "judge_ok": true,
+     "judge_p": 0.984,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/smiley-face_3.webp",
+     "frames": 13,
+     "judge_guess": "smiley face",
+     "judge_ok": true,
+     "judge_p": 0.864,
+     "mode": "sampled"
+    }
+   ]
+  },
+  {
+   "id": 11,
+   "prompt": "apple",
+   "slug": "apple",
+   "attempts": [
+    {
+     "strip": "strips/apple_0.webp",
+     "frames": 13,
+     "judge_guess": "apple",
+     "judge_ok": true,
+     "judge_p": 0.987,
+     "mode": "mean action"
+    },
+    {
+     "strip": "strips/apple_1.webp",
+     "frames": 13,
+     "judge_guess": "flower",
+     "judge_ok": false,
+     "judge_p": 0.247,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/apple_2.webp",
+     "frames": 13,
+     "judge_guess": "apple",
+     "judge_ok": true,
+     "judge_p": 0.869,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/apple_3.webp",
+     "frames": 13,
+     "judge_guess": "apple",
+     "judge_ok": true,
+     "judge_p": 0.505,
+     "mode": "sampled"
+    }
+   ]
+  },
+  {
+   "id": 12,
+   "prompt": "boat",
+   "slug": "boat",
+   "attempts": [
+    {
+     "strip": "strips/boat_0.webp",
+     "frames": 13,
+     "judge_guess": "boat",
+     "judge_ok": true,
+     "judge_p": 1.0,
+     "mode": "mean action"
+    },
+    {
+     "strip": "strips/boat_1.webp",
+     "frames": 13,
+     "judge_guess": "boat",
+     "judge_ok": true,
+     "judge_p": 1.0,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/boat_2.webp",
+     "frames": 13,
+     "judge_guess": "boat",
+     "judge_ok": true,
+     "judge_p": 1.0,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/boat_3.webp",
+     "frames": 13,
+     "judge_guess": "boat",
+     "judge_ok": true,
+     "judge_p": 1.0,
+     "mode": "sampled"
+    }
+   ]
+  },
+  {
+   "id": 13,
+   "prompt": "cloud",
+   "slug": "cloud",
+   "attempts": [
+    {
+     "strip": "strips/cloud_0.webp",
+     "frames": 13,
+     "judge_guess": "cloud",
+     "judge_ok": true,
+     "judge_p": 1.0,
+     "mode": "mean action"
+    },
+    {
+     "strip": "strips/cloud_1.webp",
+     "frames": 13,
+     "judge_guess": "cloud",
+     "judge_ok": true,
+     "judge_p": 0.999,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/cloud_2.webp",
+     "frames": 13,
+     "judge_guess": "airplane",
+     "judge_ok": false,
+     "judge_p": 0.129,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/cloud_3.webp",
+     "frames": 13,
+     "judge_guess": "cloud",
+     "judge_ok": true,
+     "judge_p": 0.912,
+     "mode": "sampled"
+    }
+   ]
+  },
+  {
+   "id": 14,
+   "prompt": "moon",
+   "slug": "moon",
+   "attempts": [
+    {
+     "strip": "strips/moon_0.webp",
+     "frames": 13,
+     "judge_guess": "moon",
+     "judge_ok": true,
+     "judge_p": 0.392,
+     "mode": "mean action"
+    },
+    {
+     "strip": "strips/moon_1.webp",
+     "frames": 13,
+     "judge_guess": "flower",
+     "judge_ok": false,
+     "judge_p": 0.099,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/moon_2.webp",
+     "frames": 13,
+     "judge_guess": "flower",
+     "judge_ok": false,
+     "judge_p": 0.139,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/moon_3.webp",
+     "frames": 13,
+     "judge_guess": "butterfly",
+     "judge_ok": false,
+     "judge_p": 0.091,
+     "mode": "sampled"
+    }
+   ]
+  },
+  {
+   "id": 15,
+   "prompt": "umbrella",
+   "slug": "umbrella",
+   "attempts": [
+    {
+     "strip": "strips/umbrella_0.webp",
+     "frames": 13,
+     "judge_guess": "umbrella",
+     "judge_ok": true,
+     "judge_p": 0.531,
+     "mode": "mean action"
+    },
+    {
+     "strip": "strips/umbrella_1.webp",
+     "frames": 13,
+     "judge_guess": "spider",
+     "judge_ok": false,
+     "judge_p": 0.166,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/umbrella_2.webp",
+     "frames": 13,
+     "judge_guess": "spider",
+     "judge_ok": false,
+     "judge_p": 0.046,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/umbrella_3.webp",
+     "frames": 13,
+     "judge_guess": "spider",
+     "judge_ok": false,
+     "judge_p": 0.002,
+     "mode": "sampled"
+    }
+   ]
+  },
+  {
+   "id": 16,
+   "prompt": "snowman",
+   "slug": "snowman",
+   "attempts": [
+    {
+     "strip": "strips/snowman_0.webp",
+     "frames": 13,
+     "judge_guess": "snowman",
+     "judge_ok": true,
+     "judge_p": 0.472,
+     "mode": "mean action"
+    },
+    {
+     "strip": "strips/snowman_1.webp",
+     "frames": 13,
+     "judge_guess": "snowman",
+     "judge_ok": true,
+     "judge_p": 0.942,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/snowman_2.webp",
+     "frames": 13,
+     "judge_guess": "snowman",
+     "judge_ok": true,
+     "judge_p": 0.96,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/snowman_3.webp",
+     "frames": 13,
+     "judge_guess": "snowman",
+     "judge_ok": true,
+     "judge_p": 0.83,
+     "mode": "sampled"
+    }
+   ]
+  },
+  {
+   "id": 17,
+   "prompt": "bird",
+   "slug": "bird",
+   "attempts": [
+    {
+     "strip": "strips/bird_0.webp",
+     "frames": 13,
+     "judge_guess": "bird",
+     "judge_ok": true,
+     "judge_p": 0.784,
+     "mode": "mean action"
+    },
+    {
+     "strip": "strips/bird_1.webp",
+     "frames": 13,
+     "judge_guess": "tree",
+     "judge_ok": false,
+     "judge_p": 0.102,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/bird_2.webp",
+     "frames": 13,
+     "judge_guess": "bird",
+     "judge_ok": true,
+     "judge_p": 0.924,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/bird_3.webp",
+     "frames": 13,
+     "judge_guess": "bird",
+     "judge_ok": true,
+     "judge_p": 0.765,
+     "mode": "sampled"
+    }
+   ]
+  },
+  {
+   "id": 18,
+   "prompt": "mountain",
+   "slug": "mountain",
+   "attempts": [
+    {
+     "strip": "strips/mountain_0.webp",
+     "frames": 13,
+     "judge_guess": "mountain",
+     "judge_ok": true,
+     "judge_p": 0.999,
+     "mode": "mean action"
+    },
+    {
+     "strip": "strips/mountain_1.webp",
+     "frames": 13,
+     "judge_guess": "mountain",
+     "judge_ok": true,
+     "judge_p": 0.975,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/mountain_2.webp",
+     "frames": 13,
+     "judge_guess": "mountain",
+     "judge_ok": true,
+     "judge_p": 0.999,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/mountain_3.webp",
+     "frames": 13,
+     "judge_guess": "mountain",
+     "judge_ok": true,
+     "judge_p": 0.998,
+     "mode": "sampled"
+    }
+   ]
+  },
+  {
+   "id": 19,
+   "prompt": "butterfly",
+   "slug": "butterfly",
+   "attempts": [
+    {
+     "strip": "strips/butterfly_0.webp",
+     "frames": 13,
+     "judge_guess": "butterfly",
+     "judge_ok": true,
+     "judge_p": 0.925,
+     "mode": "mean action"
+    },
+    {
+     "strip": "strips/butterfly_1.webp",
+     "frames": 13,
+     "judge_guess": "spider",
+     "judge_ok": false,
+     "judge_p": 0.431,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/butterfly_2.webp",
+     "frames": 13,
+     "judge_guess": "spider",
+     "judge_ok": false,
+     "judge_p": 0.308,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/butterfly_3.webp",
+     "frames": 13,
+     "judge_guess": "butterfly",
+     "judge_ok": true,
+     "judge_p": 0.723,
+     "mode": "sampled"
+    }
+   ]
+  },
+  {
+   "id": 20,
+   "prompt": "rainbow",
+   "slug": "rainbow",
+   "attempts": [
+    {
+     "strip": "strips/rainbow_0.webp",
+     "frames": 13,
+     "judge_guess": "rainbow",
+     "judge_ok": true,
+     "judge_p": 0.999,
+     "mode": "mean action"
+    },
+    {
+     "strip": "strips/rainbow_1.webp",
+     "frames": 13,
+     "judge_guess": "rainbow",
+     "judge_ok": true,
+     "judge_p": 0.999,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/rainbow_2.webp",
+     "frames": 13,
+     "judge_guess": "rainbow",
+     "judge_ok": true,
+     "judge_p": 0.999,
+     "mode": "sampled"
+    },
+    {
+     "strip": "strips/rainbow_3.webp",
+     "frames": 13,
+     "judge_guess": "rainbow",
+     "judge_ok": true,
+     "judge_p": 0.999,
+     "mode": "sampled"
+    }
+   ]
+  }
+ ]
+}

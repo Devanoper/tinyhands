@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TinyHands: an agent that learned to draw from a reward</title>
+<meta name="description" content="A 1.2M-parameter reinforcement-learning agent that learned to draw 20 things with one crayon and 12 strokes, using only a CLIP reward. 73% of its drawings are recognised by a second, independent CLIP. The failures are documented too.">
+<meta property="og:title" content="TinyHands: an agent that learned to draw from a reward">
+<meta property="og:description" content="One crayon, 12 strokes, shaky hands, and a CLIP reward. It never saw a drawing. 73% recognised by an independent judge vs 3% for random strokes.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://devanoper.github.io/tinyhands/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#05070f">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<a class="skip" href="#demo">Skip to the demo</a>
+
+<header class="top">
+  <a class="wordmark" href="#top" aria-label="TinyHands, back to top"><svg viewBox="0 0 32 32" width="22" height="22" aria-hidden="true"><path d="M5 22 C 8 6, 22 4, 27 17" fill="none" stroke="#ffe600" stroke-width="4" stroke-linecap="round"/><path d="M6 27 H 26" fill="none" stroke="#f6f1de" stroke-width="3.5" stroke-linecap="round"/></svg>TINYHANDS</a>
+  <nav aria-label="Sections">
+    <a href="#demo">Demo</a>
+    <a href="#index">Index <span class="ct">[ 20 ]</span></a>
+    <a href="#built">Built</a>
+    <a href="#results">Results</a>
+    <a href="#notes">Failures <span class="ct">[ 3 ]</span></a>
+    <a href="#rulings">FAQ</a>
+  </nav>
+  <a class="ext" href="https://github.com/Devanoper/tinyhands" rel="noopener">GitHub&nbsp;&#8599;</a>
+</header>
+
+<main id="top">
+
+<!-- ============ HERO (dark) ============ -->
+<section class="night hero" id="demo">
+  <div class="wrap hero-grid">
+    <div class="hero-copy reveal">
+      <p class="kicker mono">THE DRAWING / 001</p>
+      <h1>An agent that learned to draw from a&nbsp;reward, never from a&nbsp;drawing.</h1>
+      <p class="lede">One crayon, twelve strokes, shaky hands. A 1.2-million-parameter policy chooses each stroke and a CLIP model scores the page. That score is the only thing it ever learned from.</p>
+      <dl class="stats">
+        <div><dt>73%</dt><dd>recognised by a second, independent CLIP</dd></div>
+        <div><dt>3%</dt><dd>for random strokes, the baseline</dd></div>
+        <div><dt>0.01&nbsp;s</dt><dd>per drawing, about 3,000&times; faster than optimising each one</dd></div>
+      </dl>
+      <p class="cta-row"><a class="btn" href="#index">See all twenty &darr;</a><a class="link" href="#notes">Read how it failed &darr;</a></p>
+    </div>
+
+    <figure class="stage reveal" aria-label="The agent drawing, stroke by stroke">
+      <div class="stage-main">
+        <div class="paper">
+          <canvas id="canvas" width="512" height="512" role="img" aria-label="Drawing canvas"></canvas>
+          <span id="stage-id" class="tag-black mono">001 / SUN</span>
+          <span class="pixels" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        </div>
+        <dl class="readout mono" aria-live="polite">
+          <div><dt>PROMPT:</dt><dd id="ro-prompt">A SUN</dd></div>
+          <div><dt>MODE:</dt><dd id="ro-mode">MEAN ACTION</dd></div>
+          <div><dt>ATTEMPT:</dt><dd id="ro-attempt">1/4</dd></div>
+          <div><dt>STROKE:</dt><dd id="stroke-count">00/12</dd></div>
+          <div><dt>JUDGE:</dt><dd id="verdict" class="verdict">…</dd></div>
+        </dl>
+      </div>
+      <div class="stage-controls">
+        <button id="prev" class="ghost" aria-label="Previous prompt">&lsaquo;</button>
+        <label class="picker"><span class="sr">Prompt</span><select id="picker"></select></label>
+        <button id="next" class="ghost" aria-label="Next prompt">&rsaquo;</button>
+        <button id="again" class="solid">Draw again</button>
+      </div>
+      <figcaption class="mono tiny">Replayed from the trained policy. The judge is a different CLIP (ViT-B-16, LAION-2B) that the agent never trained against. Wrong verdicts are shown too.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<!-- ============ STATEMENT (dark) ============ -->
+<section class="night statement" id="statement">
+  <div class="wrap">
+    <p class="kicker mono">THE SIGNAL / 002</p>
+    <p class="manifesto" id="manifesto">Nobody showed it a single drawing. It had one crayon, twelve strokes, shaky hands and a score from CLIP. It placed three and a half million strokes, each followed by a number, and kept whatever raised it. What you see here is what that number taught it, and where the number was fooled.</p>
+  </div>
+</section>
+
+<!-- ============ INDEX (light) ============ -->
+<section class="light block" id="index">
+  <div class="wrap">
+    <header class="block-head reveal">
+      <p class="label mono">INDEX / 001&mdash;020</p>
+      <h2>Twenty things it knows.</h2>
+      <p id="index-summary" class="sub">Each tile is its cleanest attempt. Click one to watch it being drawn.</p>
+    </header>
+    <ol class="tiles" id="tiles"></ol>
+  </div>
+</section>
+
+<!-- ============ WHAT I BUILT (light, schematic columns) ============ -->
+<section class="light block built" id="built">
+  <div class="wrap">
+    <header class="block-head reveal">
+      <p class="label mono">PIPELINE / 01&mdash;03</p>
+      <h2>What I built.</h2>
+      <p class="sub">A drawing environment that runs thousands of pages at once on a GPU, one small policy that draws in it, and a reward that comes from CLIP. Only the policy is trained.</p>
+    </header>
+  </div>
+  <div class="cols wrap-wide">
+    <article class="col reveal">
+      <p class="strip mono">01 / ENVIRONMENT &middot; PAGE &middot; STROKE &middot; NOISE</p>
+      <svg class="schem" viewBox="0 0 420 300" role="img" aria-label="Diagram: an action and motor noise combine into a stroke that is drawn onto the page, which is scored.">
+        <g class="ln"><path d="M210 76 V108 M210 168 V198 M116 138 H148 M272 138 H300 M242 221 H340"/><path class="dash" d="M84 168 V236"/></g>
+        <g class="bx"><rect x="178" y="30" width="64" height="46"/><rect x="52" y="108" width="64" height="60"/><rect class="dark" x="148" y="108" width="124" height="60"/><rect x="300" y="108" width="64" height="60"/><rect x="178" y="198" width="64" height="46"/><rect class="ghost" x="340" y="198" width="64" height="46"/><rect x="50" y="236" width="68" height="38"/></g>
+        <circle class="sig" cx="210" cy="221" r="22"/>
+        <g class="tx mono"><text x="210" y="58" text-anchor="middle">PAGE</text><text x="84" y="143" text-anchor="middle">ACTION</text><text class="inv" x="210" y="143" text-anchor="middle">STROKE</text><text x="332" y="143" text-anchor="middle">GRAIN</text><text x="210" y="226" text-anchor="middle">SCORE</text><text class="faint" x="372" y="226" text-anchor="middle">CLIP</text><text x="84" y="259" text-anchor="middle">NOISE</text></g>
+      </svg>
+      <h3>A toddler&rsquo;s page.</h3>
+      <p>Ten numbers per action: where a stroke starts, bends and ends, how thick, which of ten crayons. Motor noise is added to every action and a slow wobble runs along each stroke. A batched, differentiable renderer draws soft B&eacute;zier curves straight into GPU tensors, so the toddler look comes from the limits, not from a filter.</p>
+    </article>
+    <article class="col reveal">
+      <p class="strip mono">02 / AGENT &middot; PROMPT &middot; CANVAS &middot; FILM</p>
+      <svg class="schem" viewBox="0 0 420 300" role="img" aria-label="Diagram: a prompt stream and a canvas stream overlap in a single policy network.">
+        <g class="orb"><circle cx="165" cy="140" r="96"/><circle cx="255" cy="140" r="96"/></g>
+        <g class="nodes"><rect class="c1" x="82" y="118" width="11" height="11"/><rect class="c2" x="206" y="38" width="11" height="11"/><rect class="c3" x="206" y="238" width="11" height="11"/><rect class="c4" x="338" y="152" width="11" height="11"/><rect class="c5" x="136" y="52" width="11" height="11"/></g>
+        <g class="tag"><rect x="30" y="168" width="104" height="26"/><rect x="286" y="68" width="96" height="26"/><rect class="out" x="178" y="124" width="64" height="26"/></g>
+        <g class="tx mono"><text class="inv" x="82" y="185" text-anchor="middle">PROMPT / 512</text><text class="inv" x="334" y="85" text-anchor="middle">CANVAS / 64&sup2;</text><text x="210" y="142" text-anchor="middle">1.16M</text></g>
+      </svg>
+      <h3>One policy, twenty things.</h3>
+      <p>The prompt becomes a CLIP text embedding, with the shared &ldquo;crayon drawing by a child&rdquo; part subtracted out (otherwise all twenty look about 90% alike). A small CNN looks at the canvas, and the prompt modulates it through FiLM layers, so a single network draws everything it knows.</p>
+    </article>
+    <article class="col reveal">
+      <p class="strip mono">03 / REWARD &middot; CLIP &middot; CONTRAST</p>
+      <svg class="schem" viewBox="0 0 420 300" role="img" aria-label="Diagram: a score region and rising reward arcs.">
+        <rect class="frame" x="40" y="40" width="130" height="110"/>
+        <g class="bx"><rect class="frame2" x="150" y="96" width="220" height="150"/></g>
+        <rect class="block" x="150" y="96" width="60" height="58"/>
+        <g class="corner"><rect x="146" y="92" width="9" height="9"/><rect x="365" y="241" width="9" height="9"/><rect x="146" y="241" width="9" height="9"/></g>
+        <g class="arcs"><path d="M178 246 A 40 40 0 0 1 258 246"/><path d="M206 246 A 52 52 0 0 1 310 246"/><path d="M236 246 A 60 60 0 0 1 356 246"/></g>
+        <g class="tag"><rect x="258" y="72" width="112" height="26"/></g>
+        <g class="tx mono"><text class="inv" x="314" y="89" text-anchor="middle">SCORE / CLIP</text><text class="faint" x="338" y="118" text-anchor="middle">&Delta; PER STROKE</text><text class="tiny-t" x="154" y="146">MINUS MEAN</text></g>
+      </svg>
+      <h3>A score, minus the average.</h3>
+      <p>CLIP scores the page against the prompt <em>minus</em> its score against all twenty, so a picture that fits every word earns nothing. Each stroke is rewarded by the change in score, which leaves the best policy unchanged. The first version skipped the &ldquo;minus&rdquo; and failed (see below).</p>
+    </article>
+  </div>
+</section>
+
+<!-- ============ RESULTS (light) ============ -->
+<section class="light block" id="results">
+  <div class="wrap">
+    <header class="block-head reveal">
+      <p class="label mono">RESULTS / 02 FIGURES</p>
+      <h2>Does a second CLIP agree?</h2>
+      <p class="sub">The agent is trained against one CLIP and graded by a different one. If it were gaming the reward, its drawings would fool the first model and not the second.</p>
+    </header>
+
+    <figure class="chart reveal" id="chart-bars">
+      <div class="chart-head">
+        <h3>Drawings recognised by the independent judge</h3>
+        <button class="ghost small" id="bars-toggle" aria-pressed="false">View as table</button>
+      </div>
+      <p class="chart-sub mono tiny">20 training prompts, 16 drawings per prompt (gradient optimisation: 4). Chance is 4%.</p>
+      <div id="bars" class="bars"></div>
+      <table id="bars-table" class="datatable" hidden></table>
+    </figure>
+
+    <figure class="chart reveal" id="chart-lines">
+      <div class="chart-head">
+        <h3>Prompt accuracy during training</h3>
+        <button class="ghost small" id="lines-toggle" aria-pressed="false">View as table</button>
+      </div>
+      <p class="chart-sub mono tiny">Share of the agent&rsquo;s own drawings that the training CLIP assigns to the right prompt, against environment steps. Hover the chart.</p>
+      <div id="lines" class="lines"></div>
+      <ul id="lines-legend" class="legend"></ul>
+      <table id="lines-table" class="datatable" hidden></table>
+    </figure>
+
+    <ul class="findings">
+      <li class="reveal"><span class="mono">A</span><p><strong>The policy learned the task.</strong> 73% judged correct, against 3% for random strokes. Per-drawing gradient optimisation reaches 98%, but takes about 32 seconds for each drawing; the policy takes 0.01.</p></li>
+      <li class="reveal"><span class="mono">B</span><p><strong>The &ldquo;robust&rdquo; reward did not beat the naive one.</strong> Averaging over random views and two CLIPs scored 73% against 70%. That is within noise for one seed per run, and about six times slower per iteration.</p></li>
+      <li class="reveal"><span class="mono">C</span><p><strong>GRPO lost to PPO at the same budget.</strong> 23% against 43%. A likely cause is that each GRPO update sees six prompts where PPO sees one per environment. I have not tested that.</p></li>
+    </ul>
+    <p class="fine mono tiny">One training seed per run. Differences of a few points are noise. Figures come from <code>runs/*/eval16</code> in the repo and were exported by <code>scripts/export_site.py</code>.</p>
+  </div>
+</section>
+
+<!-- ============ FAILURES (light) ============ -->
+<section class="light block" id="notes">
+  <div class="wrap">
+    <header class="block-head reveal">
+      <p class="label mono">FIELD NOTES / 3</p>
+      <h2>Where it went wrong.</h2>
+      <p class="sub">Three things that did not work, in the order I found them.</p>
+    </header>
+
+    <article class="note reveal">
+      <p class="tag mono">FAILURE 01</p>
+      <div class="note-body">
+        <h3>It learned to ignore the prompt.</h3>
+        <img src="assets/failure_prompt_collapse.png" alt="Eight prompts, sun, house, tree, cat, flower, smiley face, fish and rainbow, all drawn as the same purple zigzag with a green blob" loading="lazy">
+        <p>The first reward was plain CLIP similarity to &ldquo;a crayon drawing of X, drawn by a small child&rdquo;. The score went up, but every prompt got the same purple zigzag. All twenty prompts share most of their words, so one generic crayon picture scored well for all of them, and the policy found it.</p>
+        <p><strong>Fix.</strong> A contrastive reward (the target score minus the mean over all prompts, so a generic picture earns exactly zero), prompt embeddings centred on the training mean, and a <code>prompt_acc</code> metric that makes this visible within minutes. Prompt accuracy went from 5% to about 98%.</p>
+      </div>
+    </article>
+
+    <article class="note reveal">
+      <p class="tag mono">FAILURE 02 <span class="chip">not yet</span></p>
+      <div class="note-body">
+        <h3>Twenty prompts make a lookup table, not language.</h3>
+        <p>The policy takes any text embedding, so in principle it can draw words it has never seen. It can&rsquo;t. On five held-out words the independent judge scored 25%, which looks like transfer. Per prompt:</p>
+        <table class="mini">
+          <thead><tr><th>held-out word</th><th>policy</th><th>random strokes</th></tr></thead>
+          <tbody>
+            <tr><td>spider</td><td class="hot">100%</td><td>44%</td></tr>
+            <tr><td>rocket</td><td>19%</td><td>0%</td></tr>
+            <tr><td>airplane</td><td>12%</td><td>6%</td></tr>
+            <tr><td>dog</td><td>0%</td><td>0%</td></tr>
+            <tr><td>ice cream cone</td><td>0%</td><td>0%</td></tr>
+          </tbody>
+        </table>
+        <p>The judge says &ldquo;spider&rdquo; for 63 of the policy&rsquo;s 80 drawings, and for 27 of 80 random scribbles. It is simply the judge&rsquo;s default label for a tangled mess, so a policy that scribbles for every unfamiliar word gets &ldquo;spider&rdquo; right every time. The 25% is an artefact, not understanding.</p>
+        <p><strong>Next.</strong> Train on 100+ category names. With twenty, the cheapest solution is to memorise one drawing each; with enough, mapping the embedding to a drawing should win.</p>
+      </div>
+    </article>
+
+    <article class="note reveal">
+      <p class="tag mono">FAILURE 03</p>
+      <div class="note-body">
+        <h3>The mistakes are sensible ones.</h3>
+        <div class="pair">
+          <figure><img src="assets/hall_of_hacks_robust_kaggle.png" alt="Sixteen drawings the training CLIP got right and the judge got wrong, such as a yellow sun read as spider, a smiley face read as snowman, and a red apple read as flower" loading="lazy"><figcaption class="mono tiny">ROBUST REWARD</figcaption></figure>
+          <figure><img src="assets/hall_of_hacks_naive.png" alt="Sixteen drawings the training CLIP got right and the judge got wrong, such as a yellow sun read as spider, a cat read as spider, and a red and purple heart read as rainbow" loading="lazy"><figcaption class="mono tiny">NAIVE REWARD</figcaption></figure>
+        </div>
+        <p>I expected the naive reward to produce adversarial noise that fools one CLIP and not the other. It didn&rsquo;t. Both runs draw a reasonable picture and the judge reads it as something nearby: a fan of yellow rays is a sun or a spider, a black arc is a smile or a spider, a red blob is an apple or a flower. Captions read <em>true prompt &rarr; judge&rsquo;s guess</em>.</p>
+      </div>
+    </article>
+  </div>
+</section>
+
+<!-- ============ FAQ (light) ============ -->
+<section class="light block" id="rulings">
+  <div class="wrap">
+    <header class="block-head reveal">
+      <p class="label mono">RULINGS / FAQ</p>
+      <h2>Questions, answered straight.</h2>
+    </header>
+    <div class="faq reveal">
+      <details open><summary>Was it shown any drawings?</summary>
+        <p>No. It never saw a single example. It draws, CLIP scores the page, and the score is the only learning signal.</p></details>
+      <details><summary>Is this generative AI, like an image model?</summary>
+        <p>No. There is no image generator. The policy is a small decision-maker that picks crayon strokes one at a time. CLIP is only the scorer, and it is thrown away at drawing time.</p></details>
+      <details><summary>Does it understand words it has never seen?</summary>
+        <p><strong>Not yet.</strong> See Failure 02. Unseen words come out as scribbles.</p></details>
+      <details><summary>Is the judge really independent?</summary>
+        <p>Partly. It has different weights and different training data (LAION-2B against OpenAI&rsquo;s), but it is the same family of model (a Vision Transformer), so it can share some blind spots with the training CLIPs. A fully independent judge would be a person or a different kind of model.</p></details>
+      <details><summary>Why do the drawings look like a toddler&rsquo;s?</summary>
+        <p>Constraints, not styling: motor noise on every action, a wobble along each stroke, ten crayon colours, and twelve strokes.</p></details>
+      <details><summary>What did it take to train?</summary>
+        <p>About 8 hours on a Kaggle T4 for the main run, 76 minutes for the naive one, and about 4 hours each on an RTX 3050 laptop GPU for the PPO and GRPO comparisons. All 13 unit tests run offline in about a minute.</p></details>
+      <details><summary>What would I do next?</summary>
+        <p>Train on 100+ QuickDraw category names to test real generalisation, repeat each run over several seeds so that small differences can be called, and try larger groups for GRPO.</p></details>
+      <details><summary>Can I run it?</summary>
+        <p>Yes. <code>pip install -e ".[demo]"</code>, then <code>python app.py</code>, or read the <a href="https://github.com/Devanoper/tinyhands">README</a>. It is also a standard Gymnasium environment: <code>gym.make("TinyHands-v0")</code>.</p></details>
+    </div>
+
+    <aside class="live reveal" id="live">
+      <p class="label mono">LIVE MODEL</p>
+      <h3>Type your own word.</h3>
+      <p id="live-copy">The page above replays pre-rendered drawings so it loads instantly. A live Hugging Face Space runs the policy on any text you type. Expect scribbles for anything outside the twenty.</p>
+      <a id="live-link" class="btn" href="#" hidden>Open the live Space &#8599;</a>
+      <span id="live-soon" class="mono tiny">Live Space coming soon.</span>
+    </aside>
+  </div>
+</section>
+
+</main>
+
+<footer class="night foot">
+  <div class="wrap">
+    <div class="foot-links">
+      <a href="https://github.com/Devanoper/tinyhands" rel="noopener">Source code &#8599;</a>
+      <a id="linkedin" href="#" hidden rel="noopener">LinkedIn &#8599;</a>
+      <span class="mono tiny">Built by Devansh Yadav &middot; MIT licence</span>
+    </div>
+    <p class="big" aria-hidden="true">TINYHANDS</p>
+  </div>
+</footer>
+
+<script src="app.js" defer></script>
+</body>
+</html>
