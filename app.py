@@ -22,7 +22,7 @@ def draw(prompt, shakiness, seed):
     prompt = prompt.strip() or "a sun"
     if not prompt.lower().startswith(("a ", "an ", "the ")):
         prompt = "a " + prompt
-    emb = encoder.embed_text([prompt]).to(DEVICE)
+    emb = encoder.policy_embed([prompt]).to(DEVICE)
     _, strokes = draw_policy(agent, emb, cfg["n_strokes"], cfg["res"], motor_noise=cfg["motor_noise"] * shakiness,
                              wobble=cfg["wobble"] * shakiness, deterministic=False, seed=int(seed))
     for i, frame in enumerate(rerender(strokes, 384, cfg["wobble"] * shakiness)):

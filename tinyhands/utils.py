@@ -67,5 +67,6 @@ def load_policy(path, device="cpu", load_encoder: bool = True):
             encoder = ShapesReward(res=cfg["res"], device=device)
         else:
             name, pre = parse_model_spec(cfg["clip_models"][0])
-            encoder = CLIPReward(TRAIN_PROMPTS, name, pre, n_aug=0, device=device)
+            encoder = CLIPReward(TRAIN_PROMPTS, name, pre, n_aug=0, device=device,
+                                 center=cfg.get("center_prompt_emb", False))
     return agent, cfg, encoder

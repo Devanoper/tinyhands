@@ -25,7 +25,7 @@ from .utils import load_policy, make_grid
 def strokes_gif(args):
     dev = torch.device(args.device)
     agent, cfg, enc = load_policy(args.checkpoint, dev)
-    emb = enc.embed_text(args.prompts).to(dev)
+    emb = enc.policy_embed(args.prompts).to(dev)
     _, strokes = draw_policy(agent, emb, cfg["n_strokes"], cfg["res"], cfg["motor_noise"], cfg["wobble"],
                              deterministic=not args.sample, seed=args.seed)
     frames = rerender(strokes, args.size, cfg["wobble"])

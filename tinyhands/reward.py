@@ -37,10 +37,11 @@ def random_augment(x: torch.Tensor, n_aug: int, generator: torch.Generator | Non
 
 
 class RewardModel(torch.nn.Module):
-    """Interface: prompts, text_emb (P, D) and potential(canvas, prompt_idx)."""
+    """Interface: prompts, text_emb (P, D), policy_emb (P, D') and potential(canvas, prompt_idx)."""
 
     prompts: list[str]
     text_emb: torch.Tensor
+    policy_emb: torch.Tensor
 
     def potential(self, canvas, prompt_idx, augment=True):  # pragma: no cover
         raise NotImplementedError
@@ -52,10 +53,19 @@ class RewardModel(torch.nn.Module):
 class CLIPReward(RewardModel):
     """Phi = scale * cos(CLIP_image(canvas), CLIP_text(template(prompt))).
 
+    mode="contrast": similarity to the target prompt MINUS the mean similarity
+                     to all training prompts (default). The shared part of the
+                     prompts ("a crayon drawing of ..., drawn by a small child")
+                     cancels out, so a generic crayon picture that is vaguely
+                     similar to every prompt earns nothing. Plain "cos" let the
+                     first agent collapse to one drawing for every prompt.
     mode="cos"     : plain similarity to the target prompt.
-    mode="logprob" : log-probability of the target among *all* prompts. This is
-                     contrastive: drawing something generic that is vaguely
-                     similar to everything is no longer rewarded.
+    mode="logprob" : log-probability of the target among all prompts.
+
+    The policy is given a *centred* prompt embedding: the CLIP text embedding
+    minus the mean embedding of the training prompts, renormalised. Raw
+    embeddings of different prompts have cosine ~0.9 to each other (shared
+    template), which makes them hard for the policy to tell apart.
     """
 
     def __init__(
@@ -66,10 +76,11 @@ class CLIPReward(RewardModel):
         template: str = TEMPLATE,
         n_aug: int = 2,
         scale: float = 100.0,
-        mode: str = "cos",
+        mode: str = "contrast",
         device="cpu",
         precision: str = "auto",
         seed: int = 0,
+        center: bool = True,
     ):
         super().__init__()
         import open_clip
@@ -89,6 +100,16 @@ class CLIPReward(RewardModel):
         self.generator = torch.Generator(device=self.device).manual_seed(seed)
         self.prompts = list(prompts)
         self.register_buffer("text_emb", self.embed_text(self.prompts), persistent=False)
+        from .prompts import TRAIN_PROMPTS
+        self.center = center
+        self.register_buffer("policy_center", self.embed_text(TRAIN_PROMPTS).mean(0), persistent=False)
+        self.register_buffer("policy_emb", self.policy_embed(self.prompts), persistent=False)
+
+    @torch.no_grad()
+    def policy_embed(self, prompts: list[str]) -> torch.Tensor:
+        """Prompt embedding fed to the policy (centred on the training prompts)."""
+        e = self.embed_text(prompts)
+        return F.normalize(e - self.policy_center, dim=-1) if self.center else e
 
     @torch.no_grad()
     def embed_text(self, prompts: list[str]) -> torch.Tensor:
@@ -114,6 +135,10 @@ class CLIPReward(RewardModel):
         if self.mode == "cos":
             cos = (f * self.text_emb[prompt_idx][None]).sum(-1)
             return self.scale * cos.mean(0)
+        if self.mode == "contrast":
+            sims = f @ self.text_emb.T  # (k, B, P)
+            target = sims.gather(-1, prompt_idx.view(1, B, 1).expand(k, B, 1))[..., 0]
+            return self.scale * (target - sims.mean(-1)).mean(0)
         if self.mode == "logprob":
             logits = 100.0 * f @ self.text_emb.T  # (k, B, P)
             logp = logits.log_softmax(-1).gather(-1, prompt_idx.view(1, B, 1).expand(k, B, 1))[..., 0]
@@ -136,9 +161,16 @@ class EnsembleReward(RewardModel):
         self.members = torch.nn.ModuleList(members)
         self.prompts = members[0].prompts
         self.register_buffer("text_emb", members[0].text_emb, persistent=False)
+        self.register_buffer("policy_emb", members[0].policy_emb, persistent=False)
 
     def embed_text(self, prompts):
         return self.members[0].embed_text(prompts)
+
+    def policy_embed(self, prompts):
+        return self.members[0].policy_embed(prompts)
+
+    def logits(self, canvas, text_emb=None):
+        return self.members[0].logits(canvas, text_emb)
 
     def potential(self, canvas, prompt_idx, augment=True):
         return torch.stack([m.potential(canvas, prompt_idx, augment) for m in self.members]).mean(0)
@@ -161,6 +193,7 @@ class ShapesReward(RewardModel):
         g = torch.Generator().manual_seed(1234)
         emb = F.normalize(torch.randn(len(self.prompts), embed_dim, generator=g), dim=-1)
         self.register_buffer("text_emb", emb.to(device), persistent=False)
+        self.register_buffer("policy_emb", emb.to(device), persistent=False)
 
     @staticmethod
     def _seg_dist(px, py, ax, ay, bx, by):
@@ -188,6 +221,8 @@ class ShapesReward(RewardModel):
         idx = [self.prompts.index(p) for p in prompts]
         return self.text_emb[idx]
 
+    policy_embed = embed_text
+
     def potential(self, canvas, prompt_idx, augment=True):
         # Ink coverage of the target minus a penalty for ink outside it, normalised
         # so a perfect drawing scores ~scale and a blank page scores 0.
@@ -211,9 +246,10 @@ def make_reward(
     device="cpu",
     res: int = 64,
     n_aug: int = 2,
-    mode: str = "cos",
+    mode: str = "contrast",
     clip_models: list[str] | None = None,
     seed: int = 0,
+    center: bool = True,
 ) -> RewardModel:
     if kind == "shapes":
         return ShapesReward(res=res, device=device)
@@ -225,5 +261,6 @@ def make_reward(
     members = []
     for i, spec in enumerate(clip_models):
         name, pre = parse_model_spec(spec)
-        members.append(CLIPReward(prompts, name, pre, n_aug=n_aug, mode=mode, device=device, seed=seed + i))
+        members.append(CLIPReward(prompts, name, pre, n_aug=n_aug, mode=mode, device=device, seed=seed + i,
+                                  center=center))
     return members[0] if len(members) == 1 else EnsembleReward(members)

@@ -47,14 +47,17 @@ def main():
 
     # training-time CLIP (first ensemble member) over all 25 labels
     tname, tpre = parse_model_spec(cfg["clip_models"][0])
-    train_clip = CLIPReward(ALL_PROMPTS, tname, tpre, n_aug=0, device=dev)
+    train_clip = CLIPReward(ALL_PROMPTS, tname, tpre, n_aug=0, device=dev,
+                            center=cfg.get("center_prompt_emb", False))
+    policy_emb_all = train_clip.policy_embed(ALL_PROMPTS)
     jname, jpre = parse_model_spec(args.judge)
     judge = CLIPReward(ALL_PROMPTS, jname, jpre, n_aug=0, device=dev)
 
     # gradopt optimises the full training reward (ensemble + aug), like the agent did
     from .reward import make_reward
     train_reward = make_reward(cfg["reward"], ALL_PROMPTS, device=dev, n_aug=max(cfg["n_aug"], 1),
-                               mode=cfg["reward_mode"], clip_models=cfg["clip_models"])
+                               mode=cfg["reward_mode"], clip_models=cfg["clip_models"],
+                               center=cfg.get("center_prompt_emb", False))
 
     results = {}
     hacks = []
@@ -66,7 +69,7 @@ def main():
             if method == "random":
                 canv, _ = draw_random(len(labels), n_strokes, res, dev, seed=1)
             elif method == "policy":
-                emb = train_clip.text_emb[idx]
+                emb = policy_emb_all[idx]
                 canv, _ = draw_policy(agent, emb, n_strokes, res, cfg["motor_noise"], cfg["wobble"],
                                       deterministic=False, seed=1)
             elif method == "gradopt":

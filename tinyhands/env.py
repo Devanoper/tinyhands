@@ -45,7 +45,7 @@ class TinyHandsVecEnv:
         self.grain = make_grain(res, seed, self.device)
         n_prompts = len(reward_model.prompts)
         self.prompt_pool = torch.tensor(prompt_pool if prompt_pool is not None else range(n_prompts), device=self.device)
-        self.embed_dim = reward_model.text_emb.shape[1]
+        self.embed_dim = reward_model.policy_emb.shape[1]
         self.action_dim = ACTION_DIM
         self.t = 0
         self.strokes: list[dict] = []
@@ -56,7 +56,7 @@ class TinyHandsVecEnv:
 
     def _obs(self):
         progress = torch.full((self.num_envs, 1), self.t / self.n_strokes, device=self.device)
-        return {"canvas": self.canvas, "prompt": self.reward_model.text_emb[self.prompt_idx], "progress": progress}
+        return {"canvas": self.canvas, "prompt": self.reward_model.policy_emb[self.prompt_idx], "progress": progress}
 
     def reset(self, prompt_idx: torch.Tensor | None = None):
         if prompt_idx is None:

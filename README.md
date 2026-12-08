@@ -29,7 +29,7 @@
 observation  canvas (3×64×64) · prompt embedding (512) · progress (strokes used / budget)
 action       10 floats in [-1, 1]: start xy · control xy · end xy · width · colour (snapped to crayon palette)
 dynamics     action + motor noise  →  Bézier stroke + wobble  →  alpha-composite with paper grain
-reward       Φ(s′) − Φ(s),   Φ = 100 · cos(CLIP_img(canvas), CLIP_txt("a crayon drawing of {prompt}, drawn by a small child"))
+reward       Φ(s′) − Φ(s),   Φ = 100 · [cos(img, txt(prompt)) − mean_p cos(img, txt(p))]   (contrastive, see below)
 horizon      12 strokes
 ```
 
@@ -63,6 +63,14 @@ For training, use the batched `TinyHandsVecEnv` directly. All environments are o
 *Accuracy = zero-shot top-1 over all 25 labels. Hack gap = train-CLIP acc − held-out acc.*
 
 <p align="center"><img src="assets/training.gif" width="90%"><br><em>The same 8 prompts over training: scribbles → suns.</em></p>
+
+### Failure #1: the agent learned to ignore the prompt
+
+<p align="center"><img src="assets/failure_prompt_collapse.png" width="95%"><br><em>Iteration 500 of the first run: the same drawing for every prompt.</em></p>
+
+The first reward was plain CLIP similarity to *"a crayon drawing of {prompt}, drawn by a small child"*. The training score went up, but every prompt got the same purple zigzag and green blob. All 20 prompts share most of their text, so most of the similarity comes from "crayon drawing by a child". One generic crayon picture scores reasonably well for all of them, and the policy found it.
+
+**Fix:** (1) A contrastive reward: similarity to the target prompt *minus the mean similarity to all prompts*. Summed over prompts this is exactly zero, so a generic drawing earns nothing (a unit test checks this). (2) The policy receives prompt embeddings *centred* on the mean training prompt, because the raw embeddings have cosine similarity of about 0.9 to each other. (3) A new `prompt_acc` metric (CLIP top-1 accuracy over the 20 training prompts, logged every iteration) makes this failure visible within minutes. Chance level is 5%.
 
 ### Hall of hacks
 <!-- runs/naive/eval/hall_of_hacks.png -->

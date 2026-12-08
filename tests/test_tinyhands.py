@@ -118,3 +118,16 @@ def test_grpo_smoke(tmp_path):
     cfg = Config(reward="shapes", num_envs=8, group_size=4, adv_estimator="grpo", n_strokes=3, res=32,
                  iters=2, n_aug=0, out_dir=str(tmp_path), run_name="g", hidden=64)
     assert (train(cfg) / "last.pt").exists()
+
+
+def test_contrast_reward_ignores_shared_component():
+    pytest.importorskip("open_clip")
+    from tinyhands.reward import CLIPReward
+    rm = CLIPReward(["a sun", "a cat", "a tree"], "ViT-B-32", pretrained=None, n_aug=0, mode="contrast")
+    canv = torch.rand(4, 3, 64, 64)
+    # summed over all prompts, the contrastive potential is exactly zero:
+    # nothing is gained by drawing something equally similar to everything
+    tot = sum(rm.potential(canv, torch.full((4,), j), augment=False) for j in range(3))
+    assert torch.allclose(tot, torch.zeros(4), atol=1e-3)
+    pe = rm.policy_embed(["a sun", "a cat"])
+    assert pe.shape == (2, rm.text_emb.shape[1]) and torch.allclose(pe.norm(dim=-1), torch.ones(2), atol=1e-4)

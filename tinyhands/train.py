@@ -47,7 +47,8 @@ class Config:
     # environment
     reward: str = "clip-ensemble"  # clip | clip-ensemble | shapes
     clip_models: list = field(default_factory=lambda: ["ViT-B-32:openai", "RN50:openai"])
-    reward_mode: str = "cos"       # cos | logprob
+    reward_mode: str = "contrast"  # contrast | cos | logprob
+    center_prompt_emb: bool = True
     n_aug: int = 2
     res: int = 64
     n_strokes: int = 12
@@ -122,7 +123,8 @@ def train(cfg: Config):
 
     prompts = TRAIN_PROMPTS if cfg.reward != "shapes" else None
     reward_model = make_reward(cfg.reward, prompts, device=device, res=cfg.res, n_aug=cfg.n_aug,
-                               mode=cfg.reward_mode, clip_models=cfg.clip_models, seed=cfg.seed)
+                               mode=cfg.reward_mode, clip_models=cfg.clip_models, seed=cfg.seed,
+                               center=cfg.center_prompt_emb)
     env = TinyHandsVecEnv(reward_model, cfg.num_envs, cfg.n_strokes, cfg.res, motor_noise=cfg.motor_noise,
                           wobble=cfg.wobble, stroke_cost=cfg.stroke_cost, augment=cfg.n_aug > 0,
                           device=device, seed=cfg.seed)
@@ -132,8 +134,8 @@ def train(cfg: Config):
 
     # fixed prompts for progress grids (+ unseen prompts when the encoder can embed free text)
     sample_prompts = SAMPLE_PROMPTS if cfg.reward != "shapes" else reward_model.prompts
-    sample_emb = reward_model.embed_text(sample_prompts).to(device)
-    heldout_emb = reward_model.embed_text(HELDOUT_PROMPTS).to(device) if cfg.reward != "shapes" else None
+    sample_emb = reward_model.policy_embed(sample_prompts).to(device)
+    heldout_emb = reward_model.policy_embed(HELDOUT_PROMPTS).to(device) if cfg.reward != "shapes" else None
 
     writer = None
     try:
@@ -229,6 +231,12 @@ def train(cfg: Config):
 
         # ---- logging ---------------------------------------------------------
         final = info["final_score"]
+        # Does the drawing depend on the prompt? Top-1 accuracy of CLIP over the
+        # training prompts (chance = 1/20). Flat at chance = collapsed policy.
+        prompt_acc = float("nan")
+        if hasattr(reward_model, "logits"):
+            with torch.no_grad():
+                prompt_acc = (reward_model.logits(info["final_canvas"]).argmax(-1) == info["prompt_idx"]).float().mean().item()
         y, yhat = f_ret, flat["value"]
         ev = (1 - (y - yhat).var() / (y.var() + 1e-8)).item()
         m = {
@@ -237,6 +245,7 @@ def train(cfg: Config):
             "episode_return": R["reward"].sum(0).mean().item(),
             "final_score": final.mean().item(),
             "final_score_p90": final.quantile(0.9).item(),
+            "prompt_acc": prompt_acc,
             "pg_loss": pg_loss.item(),
             "v_loss": v_loss.item(),
             "approx_kl": approx_kl.item(),
@@ -257,7 +266,7 @@ def train(cfg: Config):
             wandb.log(m, step=it)
         if it % 10 == 0 or it == 1:
             print(f"it {it:5d} | return {m['episode_return']:7.3f} | final {m['final_score']:7.3f} | "
-                  f"kl {m['approx_kl']:.4f} | ev {ev:5.2f} | std {m['policy_std']:.3f} | sps {m['sps']}")
+                  f"acc {prompt_acc:5.1%} | kl {m['approx_kl']:.4f} | ev {ev:5.2f} | std {m['policy_std']:.3f} | sps {m['sps']}")
 
         if it % cfg.sample_every == 0 or it == 1 or it == cfg.iters:
             agent.eval()
