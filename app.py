@@ -1,4 +1,4 @@
-"""TinyHands demo: type anything, watch a reinforcement-learning agent scribble it.
+"""TinyHands demo: pick one of 20 prompts, watch a reinforcement-learning agent scribble it.
 
 Run locally:   python app.py   (set TINYHANDS_CKPT to choose a checkpoint)
 Hugging Face:  push this repo to a Gradio Space with checkpoints/tinyhands.pt
@@ -9,7 +9,7 @@ import gradio as gr
 import torch
 
 from tinyhands.drawers import draw_policy
-from tinyhands.prompts import HELDOUT_PROMPTS, TRAIN_PROMPTS
+from tinyhands.prompts import TRAIN_PROMPTS
 from tinyhands.renderer import rerender
 from tinyhands.utils import to_pil, load_policy
 
@@ -34,21 +34,21 @@ with gr.Blocks(title="TinyHands") as demo:
         "# 🖍️ TinyHands\n"
         "A reinforcement-learning agent that learned to draw like a toddler. It has a crayon, "
         f"{cfg['n_strokes']} strokes, shaky hands, and a reward from CLIP. Nobody showed it a single drawing.\n\n"
-        f"**Trained on:** {', '.join(p.split(' ', 1)[1] for p in TRAIN_PROMPTS)}. "
-        f"**Try something it never saw:** {', '.join(p.split(' ', 1)[1] for p in HELDOUT_PROMPTS)}."
+        f"**It knows these 20 things:** {', '.join(p.split(' ', 1)[1] for p in TRAIN_PROMPTS)}.\n\n"
+        "You can type any other word, but it only learned those 20 prompts, so unseen words "
+        "mostly produce scribbles (on 5 held-out prompts it was no better than chance)."
     )
     with gr.Row():
         with gr.Column(scale=1):
-            prompt = gr.Textbox(label="What should it draw?", value="a house")
+            prompt = gr.Dropdown(TRAIN_PROMPTS, value="a house", allow_custom_value=True, label="What should it draw?")
             shaky = gr.Slider(0, 3, value=1, step=0.1, label="Shaky hands")
             seed = gr.Number(value=0, label="Seed", precision=0)
             btn = gr.Button("Draw!", variant="primary")
-            gr.Examples([["a sun"], ["a cat"], ["a smiley face"], ["a dog"], ["a rocket"]], [prompt])
+            gr.Examples([["a sun"], ["a tree"], ["a fish"], ["a smiley face"], ["a cloud"]], [prompt])
         with gr.Column(scale=1):
             img = gr.Image(label="Canvas", type="pil", height=384)
             status = gr.Markdown()
     btn.click(draw, [prompt, shaky, seed], [img, status])
-    prompt.submit(draw, [prompt, shaky, seed], [img, status])
 
 if __name__ == "__main__":
     demo.launch()

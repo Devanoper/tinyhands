@@ -1,7 +1,7 @@
 """Make the README / LinkedIn visuals.
 
 # stroke-by-stroke drawing animation at 256px from a checkpoint
-python -m tinyhands.make_gif strokes --checkpoint runs/robust/best.pt --prompts "a sun" "a house" "a cat" "a dog"
+python -m tinyhands.make_gif strokes --checkpoint runs/robust/best.pt --prompts "a tree" "a fish" "a sun" "a house" "a cloud"
 
 # training-progress animation from the sample grids saved during training
 python -m tinyhands.make_gif progress --run runs/robust
@@ -63,7 +63,7 @@ def main():
     sub = p.add_subparsers(dest="cmd", required=True)
     s = sub.add_parser("strokes")
     s.add_argument("--checkpoint", required=True)
-    s.add_argument("--prompts", nargs="+", default=["a sun", "a house", "a cat", "a dog"])
+    s.add_argument("--prompts", nargs="+", default=["a tree", "a fish", "a sun", "a house", "a cloud"])
     s.add_argument("--size", type=int, default=256)
     s.add_argument("--seed", type=int, default=0)
     s.add_argument("--sample", action="store_true", help="sample actions instead of using the mean")

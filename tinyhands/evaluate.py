@@ -17,6 +17,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import time
 from pathlib import Path
 
 import torch
@@ -35,6 +36,8 @@ def main():
     p.add_argument("--n-per-prompt", type=int, default=4)
     p.add_argument("--gradopt-steps", type=int, default=250)
     p.add_argument("--gradopt-batch", type=int, default=8, help="lower this if you run out of GPU memory")
+    p.add_argument("--limit", type=int, default=None,
+                   help="draw only N evenly spaced drawings per split (e.g. to time slow methods)")
     p.add_argument("--out", default=None)
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = p.parse_args()
@@ -63,9 +66,15 @@ def main():
     hacks = []
     for split, prompts in (("train", TRAIN_PROMPTS), ("heldout", HELDOUT_PROMPTS)):
         labels = [p for p in prompts for _ in range(args.n_per_prompt)]
+        if args.limit and args.limit < len(labels):
+            step = len(labels) / args.limit
+            labels = [labels[int(i * step)] for i in range(args.limit)]
         idx = torch.tensor([ALL_PROMPTS.index(p) for p in labels], device=dev)
         for method in args.methods:
             print(f"[eval] {method} / {split} ({len(labels)} drawings)")
+            if dev.type == "cuda":
+                torch.cuda.synchronize()
+            t0 = time.perf_counter()
             if method == "random":
                 canv, _ = draw_random(len(labels), n_strokes, res, dev, seed=1)
             elif method == "policy":
@@ -77,6 +86,9 @@ def main():
                                     batch_size=args.gradopt_batch).detach()
             else:
                 raise ValueError(method)
+            if dev.type == "cuda":
+                torch.cuda.synchronize()
+            sec_per_drawing = (time.perf_counter() - t0) / len(labels)
 
             with torch.no_grad():
                 tl, jl = train_clip.logits(canv), judge.logits(canv)
@@ -89,10 +101,12 @@ def main():
                 "train_acc": t_ok.float().mean().item(),
                 "judge_acc": j_ok.float().mean().item(),
                 "judge_p_correct": jp.gather(1, idx[:, None]).mean().item(),
+                "n_drawings": len(labels),
+                "sec_per_drawing": sec_per_drawing,
             }
             r["hack_gap"] = r["train_acc"] - r["judge_acc"]
             results[f"{method}/{split}"] = r
-            print("   ", {k: round(v, 3) for k, v in r.items()})
+            print("   ", {k: round(v, 4) for k, v in r.items()})
 
             save_grid(canv, out / f"gallery_{method}_{split}.png",
                       [f"{short(l)} {'(ok)' if ok else '(x)'}" for l, ok in zip(labels, j_ok.tolist())],
@@ -100,14 +114,15 @@ def main():
             conf = tp.gather(1, idx[:, None])[:, 0]
             for i in torch.nonzero(t_ok & ~j_ok).flatten().tolist():
                 guess = ALL_PROMPTS[int(jl[i].argmax())]
-                hacks.append((conf[i].item(), canv[i].cpu(), f"{method}: {short(labels[i])} -> judge: {short(guess)}"))
+                hacks.append((conf[i].item(), canv[i].cpu(), f"{method}\n{short(labels[i])} -> {short(guess)}"))
 
     (out / "results.json").write_text(json.dumps(results, indent=2))
-    lines = ["| method | split | train CLIP score | train CLIP acc | held-out judge acc | hack gap |",
-             "|---|---|---|---|---|---|"]
+    lines = ["| method | split | n | train CLIP score | train CLIP acc | held-out judge acc | hack gap | sec/drawing |",
+             "|---|---|---|---|---|---|---|---|"]
     for k, r in results.items():
         m, s = k.split("/")
-        lines.append(f"| {m} | {s} | {r['train_score']:.1f} | {r['train_acc']:.0%} | {r['judge_acc']:.0%} | {r['hack_gap']:+.0%} |")
+        lines.append(f"| {m} | {s} | {r['n_drawings']} | {r['train_score']:.1f} | {r['train_acc']:.0%} | "
+                     f"{r['judge_acc']:.0%} | {r['hack_gap']:+.0%} | {r['sec_per_drawing']:.4f} |")
     (out / "results.md").write_text("\n".join(lines) + "\n")
     print("\n".join(lines))
 

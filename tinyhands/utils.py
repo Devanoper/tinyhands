@@ -18,11 +18,19 @@ def to_pil(canvas: torch.Tensor, size: int | None = None) -> Image.Image:
     return img
 
 
+NL = "\n"
+
+
 def make_grid(canvases: torch.Tensor, labels: list[str] | None = None, nrow: int = 8, tile: int = 128) -> Image.Image:
+    """Tile canvases into one image. Labels may contain "\n" for multi-line captions;
+    each line is cut to what fits under a tile (about 6 px per character)."""
     n = canvases.shape[0]
     ncol = min(nrow, n)
     nrows = math.ceil(n / ncol)
-    pad, text_h = 6, (16 if labels else 0)
+    line_h = 12
+    n_lines = max((l.count(NL) + 1 for l in labels), default=1) if labels else 0
+    pad, text_h = 6, (4 + line_h * n_lines if labels else 0)
+    max_chars = max(8, tile // 6)
     W = ncol * (tile + pad) + pad
     H = nrows * (tile + text_h + pad) + pad
     grid = Image.new("RGB", (W, H), (245, 242, 235))
@@ -33,7 +41,8 @@ def make_grid(canvases: torch.Tensor, labels: list[str] | None = None, nrow: int
         x, y = pad + c * (tile + pad), pad + r * (tile + text_h + pad)
         grid.paste(to_pil(canvases[i], tile), (x, y))
         if labels:
-            draw.text((x + 2, y + tile + 2), labels[i][:22], fill=(60, 60, 60), font=font)
+            text = NL.join(line[:max_chars] for line in labels[i].split(NL))
+            draw.multiline_text((x + 2, y + tile + 2), text, fill=(60, 60, 60), font=font, spacing=2)
     return grid
 
 
