@@ -8,3 +8,4 @@ checkpoints/*.pt
 grpo.err
 .venv/
 tinyhands.zip
+*.zip
