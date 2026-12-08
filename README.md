@@ -1,17 +1,16 @@
-# 🖍️ TinyHands
+# TinyHands
 
 **An RL environment where an agent learns to draw like a toddler.** It has one crayon, 12 strokes, shaky hands, and a reward from CLIP. It is never shown a single drawing.
 
-<!-- After training, replace with your own: python -m tinyhands.make_gif strokes ... -->
 <p align="center"><img src="assets/drawing.gif" width="90%"></p>
 
 > A 1.2M-parameter policy learns to draw 20 concepts (sun, house, tree, fish, ...) from a CLIP reward alone. A *different* CLIP model, which the agent never trained against, recognises **73%** of its drawings, against **3%** for random strokes. It does **not** yet generalise to words it never trained on (see [Failure #2](#failure-2-no-zero-shot-generalisation)).
 
-**[Live demo](https://huggingface.co/spaces/Devansh303/tinyhands)** · **[Training report](#results)** · **[Write-up](#what-i-learned)**
+**[Project page](https://devanoper.github.io/tinyhands/)** · **[Live demo](https://huggingface.co/spaces/Devansh303/tinyhands)** · **[Results](#results)** · **[What I learned](#what-i-learned)**
 
 ---
 
-## Why this is interesting
+## What's in it
 
 | | |
 |---|---|
@@ -49,8 +48,6 @@ For training, use the batched `TinyHandsVecEnv` directly. All environments are o
 
 ## Results
 
-<!-- Fill in from runs/*/eval16/results.md -->
-
 | method | prompts | train-CLIP acc | **held-out judge acc** | hack gap | sec / drawing |
 |---|---|---|---|---|---|
 | random strokes | train | 5% | 3% | +2% | 0.004 |
@@ -75,7 +72,7 @@ Direct gradient optimisation is a per-drawing upper bound: it re-optimises all 1
 
 ### Failure #1: the agent learned to ignore the prompt
 
-<p align="center"><img src="assets/failure_prompt_collapse.png" width="95%"><br><em>Iteration 500 of the first run: the same drawing for every prompt.</em></p>
+<p align="center"><img src="docs/assets/failure_prompt_collapse.png" width="95%"><br><em>Iteration 500 of the first run: the same drawing for every prompt.</em></p>
 
 The first reward was plain CLIP similarity to *"a crayon drawing of {prompt}, drawn by a small child"*. The training score went up, but every prompt got the same purple zigzag and green blob. All 20 prompts share most of their text, so most of the similarity comes from "crayon drawing by a child". One generic crayon picture scores reasonably well for all of them, and the policy found it.
 
@@ -99,7 +96,7 @@ The judge answers "spider" for 63 of the policy's 80 held-out drawings, and for 
 
 ### Hall of hacks
 
-<p align="center"><img src="assets/hall_of_hacks_robust_kaggle.png" width="48%"> <img src="assets/hall_of_hacks_naive.png" width="48%"><br><em>Left: robust reward. Right: naive reward. Drawings the training CLIP got right and the held-out judge got wrong. Caption: true prompt → judge's guess.</em></p>
+<p align="center"><img src="docs/assets/hall_of_hacks_robust_kaggle.png" width="48%"> <img src="docs/assets/hall_of_hacks_naive.png" width="48%"><br><em>Left: robust reward. Right: naive reward. Drawings the training CLIP got right and the held-out judge got wrong. Caption: true prompt → judge's guess.</em></p>
 
 I expected the naive run to produce adversarial noise that fools one CLIP and not the other. It didn't. Both runs make the same kind of mistake: the drawing is a reasonable picture, and the judge reads it as something nearby.
 - **Sun → spider.** A fan of long yellow rays is a sun to the training CLIP and spider legs to the judge. This is the most common hack in both runs.
@@ -123,7 +120,7 @@ I expected the naive run to produce adversarial noise that fools one CLIP and no
 ```bash
 pip install -e ".[demo,log,dev]"
 pytest                                                         # 13 tests, offline, ~1 min
-python -m tinyhands.train --preset smoke                       # CPU sanity check on shapes, ~5 min
+python -m tinyhands.train --preset smoke                       # CPU sanity check on shapes, ~13 min
 python -m tinyhands.train --preset laptop --run-name robust    # RTX 3050 4GB
 python -m tinyhands.train --preset colab  --run-name robust    # Colab / Kaggle T4
 python -m tinyhands.train --preset colab  --reward clip --n-aug 0 --run-name naive
@@ -148,7 +145,10 @@ tinyhands/
   drawers.py    policy / random / gradient-optimisation drawers
   evaluate.py   held-out-judge evaluation, galleries, hall of hacks
   make_gif.py   stroke-by-stroke and training-progress GIFs
-app.py          Gradio demo
+app.py          Gradio demo (also serves the strip endpoint the project page uses for unseen words)
+scripts/
+  export_site.py  exports drawings, judge verdicts and charts for the project page
+docs/           the project page (static, served by GitHub Pages)
 ```
 
 ## References

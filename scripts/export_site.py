@@ -10,7 +10,7 @@ Writes (all under docs/):
   og.png                   1200x630 social preview
 
 Attempt 0 uses the policy's mean action (cleanest). Attempts 1-3 sample actions, so they vary.
-Nothing is cherry-picked: the judge's verdict is shown for every attempt, right or wrong.
+The judge's verdict is stored for every attempt, right or wrong.
 """
 from __future__ import annotations
 
@@ -100,7 +100,6 @@ def export_drawings(args, out: Path):
             "judge": "ViT-B-16 / LAION-2B", "judge_ok": ok, "judge_total": len(items) * ATTEMPTS}
     (out / "data" / "drawings.json").write_text(json.dumps({"meta": meta, "items": items}, indent=1), encoding="utf-8")
     print(f"drawings: {meta['judge_ok']}/{meta['judge_total']} judged correct")
-    return items
 
 
 def export_runs(out: Path):
@@ -127,9 +126,10 @@ def export_runs(out: Path):
                   "judge_acc": round(g["judge_acc"], 3), "train_acc": round(g["train_acc"], 3), "n": 80})
     (out / "data" / "runs.json").write_text(json.dumps({"curves": series, "final": final}, indent=1), encoding="utf-8")
     print("runs.json written")
+    return final
 
 
-def export_og(items, out: Path):
+def export_og(out: Path, final: list[dict]):
     W, H = 1200, 630
     # layout: headline on the left, 2x2 grid of drawings on the right
     img = Image.new("RGB", (W, H), PAPER)
@@ -152,8 +152,9 @@ def export_og(items, out: Path):
     for n, line in enumerate(["An agent that learned", "to draw from a reward,", "never from a drawing."]):
         d.text((48, 190 + n * 72), line, font=big, fill=ink)
     d.text((48, 470), "1.2M parameters / 12 crayon strokes", font=mono, fill=soft)
-    d.text((48, 502), "73% recognised by a second CLIP", font=mono, fill=soft)
-    d.text((48, 534), "vs 3% for random strokes", font=mono, fill=soft)
+    acc = {r["key"]: round(100 * r["judge_acc"]) for r in final}
+    d.text((48, 502), f"{acc['robust']}% recognised by a second CLIP", font=mono, fill=soft)
+    d.text((48, 534), f"vs {acc['random']}% for random strokes", font=mono, fill=soft)
     img.save(out / "og.png", optimize=True)
     print("og.png written")
 
@@ -165,9 +166,9 @@ def main():
     p.add_argument("--device", default="cuda" if torch.cuda.is_available() else "cpu")
     args = p.parse_args()
     out = Path(args.out)
-    items = export_drawings(args, out)
-    export_runs(out)
-    export_og(items, out)
+    export_drawings(args, out)
+    final = export_runs(out)
+    export_og(out, final)
 
 
 if __name__ == "__main__":

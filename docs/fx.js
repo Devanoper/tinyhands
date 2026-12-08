@@ -1,9 +1,10 @@
 /* Motion layer. Each animation has its own character:
-     hero      squares float above the page and lean away from the cursor
+     hero      squares bob gently above the page
      pipeline  signals travel the wires and the box they reach sends out a ripple
      orbit     squares circle the two overlapping streams, nothing else
-     reward    the three reward arcs draw themselves, each higher than the last
-   Transform-only, runs while on screen, skipped entirely for prefers-reduced-motion. */
+     reward    the two score boxes drift, their overlap is the shaded "minus mean" region,
+               and the reward arcs draw themselves one after another
+   Runs only while on screen, skipped entirely for prefers-reduced-motion. */
 (() => {
   if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
@@ -36,24 +37,14 @@
       { at: 0.80, amp: 8, w: 0.7, ph: 3.1 }, { at: 0.66, amp: 4, w: 1.6, ph: 4.4 },
       { at: 0.90, amp: 6, w: 1.1, ph: 2.2 },
     ];
-    const sq = [...pixels.querySelectorAll("i")].map((el, k) => ({ el, size: el.offsetWidth, ...cfg[k], ox: 0, oy: 0 }));
-    const mouse = { x: -999, y: -999 };
-    addEventListener("pointermove", e => { mouse.x = e.clientX; mouse.y = e.clientY; }, { passive: true });
-    document.documentElement.addEventListener("pointerleave", () => { mouse.x = mouse.y = -999; });
+    const sq = [...pixels.querySelectorAll("i")].map((el, k) => ({ el, size: el.offsetWidth, ...cfg[k] }));
     const t0 = performance.now();
     addJob(paper, now => {
-      const t = (now - t0) / 1000, box = paper.getBoundingClientRect();
+      const t = (now - t0) / 1000, W = paper.offsetWidth;
       for (const s of sq) {
-        const bx = box.width * s.at - s.size / 2, by = -s.size - 8;
-        const x = bx + Math.sin(t * s.w * 0.7 + s.ph) * 5, y = by + Math.sin(t * s.w + s.ph) * s.amp;
-        // push away from the pointer, eased so it glides rather than snaps
-        const cx = box.left + x + s.size / 2, cy = box.top + y + s.size / 2;
-        const dx = cx - mouse.x, dy = cy - mouse.y, d = Math.hypot(dx, dy), R = 130;
-        const push = d < R ? (1 - d / R) * 46 : 0;
-        const tx = d ? (dx / d) * push : 0, ty = d ? (dy / d) * push : 0;
-        s.ox += (tx - s.ox) * 0.12; s.oy += (ty - s.oy) * 0.12;
-        const lean = clamp(s.ox * 0.9, -22, 22);
-        s.el.style.transform = `translate(${x + s.ox}px, ${y + s.oy}px) rotate(${lean}deg)`;
+        const x = W * s.at - s.size / 2 + Math.sin(t * s.w * 0.7 + s.ph) * 5;
+        const y = -s.size - 8 + Math.sin(t * s.w + s.ph) * s.amp;
+        s.el.style.transform = `translate(${x}px, ${y}px) rotate(${Math.sin(t * s.w * 0.5 + s.ph) * 6}deg)`;
       }
     });
   }
@@ -68,17 +59,21 @@
       { cls: "c3", cx: 255, cy: 140, r: 96, w: 0.45, ph: 1.6 },
       { cls: "c4", cx: 255, cy: 140, r: 96, w: -0.3, ph: 0 },
     ].map(o => {
-      const el = nodes2.querySelector("." + o.cls), w = +el.getAttribute("width");
-      return { ...o, el, ox: +el.getAttribute("x") + w / 2, oy: +el.getAttribute("y") + w / 2 };
+      const el = nodes2.querySelector("." + o.cls);
+      return { ...o, el, half: +el.getAttribute("width") / 2 };
     });
     const t0 = performance.now();
-    addJob(nodes2.closest("svg"), now => {
+    // position = centre of the square, written straight into x/y so nothing else can move it
+    const place = now => {
       const t = (now - t0) / 1000;
       for (const o of orbits) {
         const a = o.ph + o.w * t;
-        o.el.style.transform = `translate(${o.cx + o.r * Math.cos(a) - o.ox}px, ${o.cy + o.r * Math.sin(a) - o.oy}px)`;
+        o.el.setAttribute("x", (o.cx + o.r * Math.cos(a) - o.half).toFixed(2));
+        o.el.setAttribute("y", (o.cy + o.r * Math.sin(a) - o.half).toFixed(2));
       }
-    });
+    };
+    place(t0);
+    addJob(nodes2.closest("svg"), place);
   }
 
   /* ---------- diagram 01: signals along the wires; the box they reach sends out a ripple ---------- */
@@ -109,7 +104,8 @@
         r.el.style.opacity = 1;
         const i = r.segs.findIndex(sg => d <= sg), from = i ? r.segs[i - 1] : 0, f = (d - from) / (r.segs[i] - from);
         const a = r.pts[i], b = r.pts[i + 1];
-        r.el.style.transform = `translate(${a[0] + (b[0] - a[0]) * f}px, ${a[1] + (b[1] - a[1]) * f}px)`;
+        r.el.setAttribute("x", (a[0] + (b[0] - a[0]) * f - 4.5).toFixed(2));
+        r.el.setAttribute("y", (a[1] + (b[1] - a[1]) * f - 4.5).toFixed(2));
         if (i !== r.last) { if (r.hits[i]) pings[r.hits[i]].at = now; r.last = i; }
       });
       for (const p of Object.values(pings)) ripple(p.el, (now - p.at) / 900, p.grow);
@@ -127,21 +123,35 @@
       const len = p.getTotalLength(); c.style.strokeDasharray = len; c.style.strokeDashoffset = len;
       arcs.parentNode.appendChild(c); return { c, p, len };
     });
-    const tip = $("#tip3"), block = $("#block3");
+    const tip = $("#tip3"), block = $("#block3"), label = $("#block3-label");
+    const boxA = $("#boxA"), boxB = [$("#boxB"), $("#boxB-back")];
+    const A = ["x", "y", "width", "height"].map(k => +boxA.getAttribute(k));
+    const B = [150, 96, 220, 150];
     const CYCLE = 7000, DRAW = 1500, STEP = 1100, FADE_AT = 5600;
     const t0 = performance.now();
     addJob(arcs.closest("svg"), now => {
+      // the two boxes drift slowly in different rhythms; the green block is always exactly their overlap
+      const s = (now - t0) / 1000;
+      const ax = A[0] + 22 * Math.sin(s * 0.45), ay = A[1] + 14 * Math.sin(s * 0.33 + 1);
+      const dx = -12 * Math.sin(s * 0.38 + 2), dy = -9 * Math.sin(s * 0.29);
+      boxA.setAttribute("x", ax.toFixed(2)); boxA.setAttribute("y", ay.toFixed(2));
+      boxB.forEach(g => g.setAttribute("transform", `translate(${dx.toFixed(2)} ${dy.toFixed(2)})`));
+      const x0 = Math.max(ax, B[0] + dx), y0 = Math.max(ay, B[1] + dy);
+      const x1 = Math.min(ax + A[2], B[0] + dx + B[2]), y1 = Math.min(ay + A[3], B[1] + dy + B[3]);
+      const w = Math.max(0, x1 - x0), h = Math.max(0, y1 - y0);
+      block.setAttribute("x", x0.toFixed(2)); block.setAttribute("y", y0.toFixed(2));
+      block.setAttribute("width", w.toFixed(2)); block.setAttribute("height", h.toFixed(2));
+      label.setAttribute("x", (x0 + 4).toFixed(2)); label.setAttribute("y", (y0 + h - 6).toFixed(2));
+
       const t = (now - t0) % CYCLE;
-      let tipAt = null, drawn = 0;
+      let tipAt = null;
       inks.forEach((a, i) => {
         const k = clamp((t - i * STEP) / DRAW, 0, 1);
         a.c.style.strokeDashoffset = a.len * (1 - easeInOut(k));
-        drawn += easeInOut(k);
         if (k > 0 && k < 1) tipAt = a.p.getPointAtLength(easeInOut(k) * a.len);
       });
       const fade = t > FADE_AT ? 1 - clamp((t - FADE_AT) / (CYCLE - FADE_AT), 0, 1) : 1;
-      arcs.parentNode.querySelectorAll(".arc-draw").forEach(c => { c.style.opacity = fade; });
-      block.style.opacity = (0.35 + 0.65 * (drawn / inks.length)) * (t > FADE_AT ? 0.35 + 0.65 * fade : 1);
+      inks.forEach(a => { a.c.style.opacity = fade; });
       if (tipAt) { tip.setAttribute("cx", tipAt.x); tip.setAttribute("cy", tipAt.y); tip.style.opacity = 1; }
       else tip.style.opacity = 0;
     });

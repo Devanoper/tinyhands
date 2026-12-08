@@ -13,7 +13,7 @@ import math
 import torch
 import torch.nn.functional as F
 
-from .prompts import TEMPLATE
+from .prompts import TEMPLATE, TRAIN_PROMPTS
 
 CLIP_MEAN = torch.tensor([0.48145466, 0.4578275, 0.40821073]).view(1, 3, 1, 1)
 CLIP_STD = torch.tensor([0.26862954, 0.26130258, 0.27577711]).view(1, 3, 1, 1)
@@ -100,7 +100,6 @@ class CLIPReward(RewardModel):
         self.generator = torch.Generator(device=self.device).manual_seed(seed)
         self.prompts = list(prompts)
         self.register_buffer("text_emb", self.embed_text(self.prompts), persistent=False)
-        from .prompts import TRAIN_PROMPTS
         self.center = center
         self.register_buffer("policy_center", self.embed_text(TRAIN_PROMPTS).mean(0), persistent=False)
         self.register_buffer("policy_emb", self.policy_embed(self.prompts), persistent=False)
@@ -207,8 +206,7 @@ class ShapesReward(RewardModel):
         w = 0.035
 
         def poly(pts):
-            d = torch.stack([self._seg_dist(px, py, *pts[i], *pts[(i + 1) % len(pts)]) for i in range(len(pts))]).min(0).values
-            return d
+            return torch.stack([self._seg_dist(px, py, *pts[i], *pts[(i + 1) % len(pts)]) for i in range(len(pts))]).min(0).values
 
         circle = ((px - 0.5) ** 2 + (py - 0.5) ** 2).sqrt().sub(0.3).abs()
         cross = torch.minimum(self._seg_dist(px, py, 0.2, 0.2, 0.8, 0.8), self._seg_dist(px, py, 0.8, 0.2, 0.2, 0.8))

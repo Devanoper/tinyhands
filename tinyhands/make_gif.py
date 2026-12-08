@@ -73,7 +73,10 @@ def main():
     g.add_argument("--run", required=True)
     g.add_argument("--out", default=None)
     args = p.parse_args()
-    strokes_gif(args) if args.cmd == "strokes" else progress_gif(args)
+    if args.cmd == "strokes":
+        strokes_gif(args)
+    else:
+        progress_gif(args)
 
 
 if __name__ == "__main__":

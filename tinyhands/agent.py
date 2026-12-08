@@ -4,7 +4,8 @@ Vision: a small CNN over the canvas plus CoordConv channels (x, y planes) and a
 progress plane, so the network knows *where* it is drawing and *how many*
 strokes it has left. Language: the prompt's CLIP text embedding modulates the
 visual features through FiLM (feature-wise linear modulation), so a single
-policy can draw any prompt, including ones it never trained on.
+policy draws every training prompt. It accepts any text embedding, but it does
+not generalise to words outside the training set (see README, Failure #2).
 """
 from __future__ import annotations
 

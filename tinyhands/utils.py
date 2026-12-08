@@ -18,8 +18,6 @@ def to_pil(canvas: torch.Tensor, size: int | None = None) -> Image.Image:
     return img
 
 
-NL = "\n"
-
 
 def make_grid(canvases: torch.Tensor, labels: list[str] | None = None, nrow: int = 8, tile: int = 128) -> Image.Image:
     """Tile canvases into one image. Labels may contain "\n" for multi-line captions;
@@ -28,7 +26,7 @@ def make_grid(canvases: torch.Tensor, labels: list[str] | None = None, nrow: int
     ncol = min(nrow, n)
     nrows = math.ceil(n / ncol)
     line_h = 12
-    n_lines = max((l.count(NL) + 1 for l in labels), default=1) if labels else 0
+    n_lines = max((l.count("\n") + 1 for l in labels), default=1) if labels else 0
     pad, text_h = 6, (4 + line_h * n_lines if labels else 0)
     max_chars = max(8, tile // 6)
     W = ncol * (tile + pad) + pad
@@ -41,7 +39,7 @@ def make_grid(canvases: torch.Tensor, labels: list[str] | None = None, nrow: int
         x, y = pad + c * (tile + pad), pad + r * (tile + text_h + pad)
         grid.paste(to_pil(canvases[i], tile), (x, y))
         if labels:
-            text = NL.join(line[:max_chars] for line in labels[i].split(NL))
+            text = "\n".join(line[:max_chars] for line in labels[i].split("\n"))
             draw.multiline_text((x + 2, y + tile + 2), text, fill=(60, 60, 60), font=font, spacing=2)
     return grid
 
@@ -59,8 +57,8 @@ def save_checkpoint(path, agent: Agent, config: dict, extra: dict | None = None)
 def load_policy(path, device="cpu", load_encoder: bool = True):
     """Load a trained policy and the text encoder it was trained with.
 
-    Returns (agent, config, encoder). The encoder turns any prompt string into
-    the embedding the policy expects, which is what makes zero-shot prompts work.
+    Returns (agent, config, encoder). The encoder turns a prompt string into the
+    embedding the policy expects.
     """
     ckpt = torch.load(path, map_location=device, weights_only=False)
     agent = Agent(**ckpt["agent_config"]).to(device)

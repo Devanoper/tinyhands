@@ -4,9 +4,8 @@
 2. draw_random  - random strokes (lower bound).
 3. draw_gradopt - CLIPDraw-style direct optimisation: backprop the reward
                   through the differentiable renderer into all stroke
-                  parameters at once. Takes hundreds of gradient steps *per
-                  drawing* and tends to find adversarial scribbles, which is
-                  exactly the contrast we want to show.
+                  parameters at once. Hundreds of gradient steps *per
+                  drawing*: a slow upper bound for the policy to approximate.
 """
 from __future__ import annotations
 

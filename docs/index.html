@@ -139,15 +139,19 @@
     </article>
     <article class="col reveal">
       <p class="strip mono">03 / REWARD &middot; CLIP &middot; CONTRAST</p>
-      <svg class="schem" viewBox="0 0 420 300" role="img" aria-label="Diagram: a score region and rising reward arcs.">
-        <rect class="frame" x="40" y="40" width="130" height="110"/>
-        <g class="bx"><rect class="frame2" x="150" y="96" width="220" height="150"/></g>
-        <rect class="block" id="block3" x="150" y="96" width="60" height="58"/>
-        <g class="corner"><rect x="146" y="92" width="9" height="9"/><rect x="365" y="241" width="9" height="9"/><rect x="146" y="241" width="9" height="9"/></g>
-        <g class="arcs" id="arcs3"><path d="M178 246 A 40 40 0 0 1 258 246"/><path d="M206 246 A 52 52 0 0 1 310 246"/><path d="M236 246 A 60 60 0 0 1 356 246"/></g>
-        <circle id="tip3" class="tip" r="3.5" cx="-10" cy="-10"/>
-        <g class="tag"><rect x="258" y="72" width="112" height="26"/></g>
-        <g class="tx mono"><text class="inv" x="314" y="89" text-anchor="middle">SCORE / CLIP</text><text class="faint" x="338" y="118" text-anchor="middle">&Delta; PER STROKE</text><text class="tiny-t" x="154" y="146">MINUS MEAN</text></g>
+      <svg class="schem" viewBox="0 0 420 300" role="img" aria-label="Diagram: the mean score over all prompts overlaps the target score; the overlap is subtracted, and reward arcs rise per stroke.">
+        <!-- box A (dotted, the mean over all prompts) and box B (the target score) drift; #block3 is their overlap -->
+        <rect class="frame" id="boxA" x="60" y="40" width="130" height="110"/>
+        <g class="bx" id="boxB-back"><rect class="frame2" x="150" y="96" width="220" height="150"/></g>
+        <rect class="block" id="block3" x="150" y="96" width="40" height="54"/>
+        <g class="tx mono"><text class="tiny-t" id="block3-label" x="154" y="144">MINUS MEAN</text></g>
+        <g id="boxB">
+          <g class="corner"><rect x="146" y="92" width="9" height="9"/><rect x="365" y="241" width="9" height="9"/><rect x="146" y="241" width="9" height="9"/></g>
+          <g class="arcs" id="arcs3"><path d="M178 246 A 40 40 0 0 1 258 246"/><path d="M206 246 A 52 52 0 0 1 310 246"/><path d="M236 246 A 60 60 0 0 1 356 246"/></g>
+          <circle id="tip3" class="tip" r="3.5" cx="-10" cy="-10"/>
+          <g class="tag"><rect x="258" y="72" width="112" height="26"/></g>
+          <g class="tx mono"><text class="inv" x="314" y="89" text-anchor="middle">SCORE / CLIP</text><text class="faint" x="306" y="118" text-anchor="middle">&Delta; PER STROKE</text></g>
+        </g>
       </svg>
       <h3>A score, minus the average.</h3>
       <p>CLIP scores the page against the prompt <em>minus</em> its score against all twenty, so a picture that fits every word earns nothing. Each stroke is rewarded by the change in score, which leaves the best policy unchanged. The first version skipped the &ldquo;minus&rdquo; and failed (see below).</p>
@@ -251,8 +255,8 @@
 <section class="light block" id="rulings">
   <div class="wrap">
     <header class="block-head reveal">
-      <p class="label mono">RULINGS / FAQ</p>
-      <h2>Questions, answered straight.</h2>
+      <p class="label mono">FAQ</p>
+      <h2>Questions.</h2>
     </header>
     <div class="faq reveal">
       <details open><summary>Was it shown any drawings?</summary>
@@ -270,15 +274,14 @@
       <details><summary>What would I do next?</summary>
         <p>Train on 100+ QuickDraw category names to test real generalisation, repeat each run over several seeds so that small differences can be called, and try larger groups for GRPO.</p></details>
       <details><summary>Can I run it?</summary>
-        <p>Yes. <code>pip install -e ".[demo]"</code>, then <code>python app.py</code>, or read the <a href="https://github.com/Devanoper/tinyhands">README</a>. It is also a standard Gymnasium environment: <code>gym.make("TinyHands-v0")</code>.</p></details>
+        <p>Yes. The trained weights aren&rsquo;t in the repo, so either use the <a href="https://huggingface.co/spaces/Devansh303/tinyhands">live Space</a> or train your own with the commands in the <a href="https://github.com/Devanoper/tinyhands">README</a> (the CPU sanity run needs no GPU). The environment is a standard Gymnasium one: <code>gym.make("TinyHands-v0")</code>.</p></details>
     </div>
 
     <aside class="live reveal" id="live">
       <p class="label mono">LIVE MODEL</p>
-      <h3>Type your own word.</h3>
-      <p id="live-copy">The page above replays pre-rendered drawings so it loads instantly. A live Hugging Face Space runs the policy on any text you type. Expect scribbles for anything outside the twenty.</p>
-      <a id="live-link" class="btn" href="#" hidden>Open the live Space &#8599;</a>
-      <span id="live-soon" class="mono tiny">Live Space coming soon.</span>
+      <h3>The model behind the page.</h3>
+      <p>The twenty words are pre-rendered so the page loads instantly. Any other word you type at the top is drawn by this Hugging Face Space, which also lets you turn the shaky hands up or down.</p>
+      <a class="btn" href="https://huggingface.co/spaces/Devansh303/tinyhands" rel="noopener">Open the live Space &#8599;</a>
     </aside>
   </div>
 </section>

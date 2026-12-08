@@ -1,27 +1,26 @@
 /* TinyHands site. Vanilla JS, no dependencies.
    Data comes from data/drawings.json and data/runs.json, written by scripts/export_site.py. */
 
-// Fill these in when they exist. An empty value hides the link instead of leaving a dead one.
-const SPACE_URL = "https://huggingface.co/spaces/Devansh303/tinyhands";     // e.g. "https://huggingface.co/spaces/<you>/tinyhands"
-// The live model. It draws words the page has no pre-rendered drawing for.
-const LIVE_API = "https://devansh303-tinyhands.hf.space";
-const LINKEDIN_URL = "";  // e.g. "https://www.linkedin.com/in/<you>"
+const SPACE_URL = "https://huggingface.co/spaces/Devansh303/tinyhands";
+const LIVE_API = "https://devansh303-tinyhands.hf.space";   // draws words that have no stored drawing
+const LINKEDIN_URL = "";                                     // empty hides the footer link
 
 const $ = (s, r = document) => r.querySelector(s);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SERIES_VARS = { robust: "--s1", naive: "--s2", laptop: "--s3", grpo: "--s4" };
 const SHORT = { robust: "PPO robust", naive: "PPO naive", laptop: "PPO laptop", grpo: "GRPO" };
+const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name);
 
 let DATA = null, RUNS = null;
-let cur = { p: 0, a: 0 };
-let ticket = 0;
-let auto = !matchMedia("(prefers-reduced-motion: reduce)").matches, autoTimer = 0, heroOn = true;                       // newest request wins when the user clicks quickly
+let cur = { p: 0, a: 0 };       // stored drawing p, attempt a; p = -1 while showing a live word
+let ticket = 0;                 // bumped on every request, so a slow response can't overwrite a newer one
+let auto = !reduceMotion, autoTimer = 0, heroOn = true;
 let raf = 0;
 const imgCache = new Map();
 
 /* ---------- boot ---------- */
 async function boot() {
-  setupLinks();
+  if (LINKEDIN_URL) { $("#linkedin").href = LINKEDIN_URL; $("#linkedin").hidden = false; }
   setupManifesto();
   setupReveal();
   try {
@@ -38,14 +37,7 @@ async function boot() {
   buildTiles();
   buildBars();
   buildLines();
-  show(0, 0, true);
-}
-
-function setupLinks() {
-  if (SPACE_URL) {
-    $("#live-link").href = SPACE_URL; $("#live-link").hidden = false; $("#live-soon").hidden = true;
-  }
-  if (LINKEDIN_URL) { $("#linkedin").href = LINKEDIN_URL; $("#linkedin").hidden = false; }
+  show(0, 0);
 }
 
 function setupManifesto() {
@@ -79,19 +71,19 @@ const pad2 = n => String(n).padStart(2, "0");
 const pad3 = n => String(n).padStart(3, "0");
 const ease = t => (t < 0.5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2);
 
-function loadImg(url) {
-  if (!imgCache.has(url)) {
-    imgCache.set(url, new Promise((res, rej) => {
-      const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url;
-    }));
-  }
+function loadImg(url, cache = true) {
+  const load = () => new Promise((res, rej) => {
+    const im = new Image(); im.onload = () => res(im); im.onerror = rej; im.src = url;
+  });
+  if (!cache) return load();
+  if (!imgCache.has(url)) imgCache.set(url, load());
   return imgCache.get(url);
 }
 
 function buildPicker() {
   const n = DATA.items.length, input = $("#word");
-  $("#prev").addEventListener("click", () => { stopAuto(); show(cur.p < 0 ? n - 1 : (cur.p + n - 1) % n, 0, true); });
-  $("#next").addEventListener("click", () => { stopAuto(); show(cur.p < 0 ? 0 : (cur.p + 1) % n, 0, true); });
+  $("#prev").addEventListener("click", () => { stopAuto(); show(cur.p < 0 ? n - 1 : (cur.p + n - 1) % n, 0); });
+  $("#next").addEventListener("click", () => { stopAuto(); show(cur.p < 0 ? 0 : (cur.p + 1) % n, 0); });
   $("#word-form").addEventListener("submit", e => { e.preventDefault(); stopAuto(); go(input.value); });
   input.addEventListener("focus", stopAuto);
   $("#chips").addEventListener("click", e => {
@@ -112,26 +104,31 @@ function buildPicker() {
 
 function stopAuto() { auto = false; clearTimeout(autoTimer); }
 
-// After a drawing finishes it is held for a few seconds, then the next word starts, until the visitor takes over.
+// Idle autoplay: hold each finished drawing for a few seconds, then draw the next word.
 function scheduleNext() {
   if (!auto) return;
   clearTimeout(autoTimer);
   autoTimer = setTimeout(function next() {
     if (!auto) return;
     if (!heroOn || document.hidden) { autoTimer = setTimeout(next, 1000); return; }
-    show((cur.p + 1) % DATA.items.length, 0, true);
+    show((cur.p + 1) % DATA.items.length, 0);
   }, 4200);
 }
 
-/* A known word replays its stored drawing; anything else goes to the live model. */
+const nextAttempt = p => (cur.p === p ? (cur.a + 1) % DATA.items[p].attempts.length : 0);
+
+// A known word replays its stored drawing; anything else goes to the live model.
+// Submitting the same word again shows the next attempt (or a new seed for a live word).
 function go(raw) {
-  const n = DATA.items.length;
-  const word = raw.trim().replace(/\s+/g, " ").slice(0, 40).toLowerCase();
-  if (!word) { cur.p >= 0 ? show(cur.p, (cur.a + 1) % DATA.items[cur.p].attempts.length, true) : drawLive(cur.word, cur.seed + 1); return; }
-  const base = word.replace(/^(a|an|the)\s+/, "");
-  const i = DATA.items.findIndex(it => it.prompt.toLowerCase() === base);
-  if (i >= 0) { cur.p === i ? show(i, (cur.a + 1) % DATA.items[i].attempts.length, true) : show(i, 0, true); return; }
-  drawLive(base, cur.p < 0 && cur.word === base ? cur.seed + 1 : 0);
+  const word = raw.trim().replace(/\s+/g, " ").slice(0, 40).toLowerCase().replace(/^(a|an|the)\s+/, "");
+  if (!word) {
+    if (cur.p >= 0) show(cur.p, nextAttempt(cur.p));
+    else drawLive(cur.word, cur.seed + 1);
+    return;
+  }
+  const i = DATA.items.findIndex(it => it.prompt === word);
+  if (i >= 0) show(i, nextAttempt(i));
+  else drawLive(word, cur.p < 0 && cur.word === word ? cur.seed + 1 : 0);
 }
 
 async function fetchStrip(word, seed, signal) {
@@ -142,10 +139,11 @@ async function fetchStrip(word, seed, signal) {
   if (!post.ok) throw new Error("HTTP " + post.status);
   const { event_id } = await post.json();
   const res = await fetch(`${LIVE_API}/gradio_api/call/strip/${event_id}`, { signal });
-  const text = await res.text();                     // server-sent events; the last one carries the result
-  const m = text.match(/event: complete\s+data: (.*)/);
+  if (!res.ok) throw new Error("HTTP " + res.status);
+  // The reply is a server-sent event stream; the "complete" event carries a data: URL of the strip.
+  const m = (await res.text()).match(/event: complete\s+data: (.*)/);
   if (!m) throw new Error("no result");
-  return JSON.parse(m[1])[0];                        // a data: URL holding the strip
+  return JSON.parse(m[1])[0];
 }
 
 async function drawLive(word, seed) {
@@ -158,22 +156,21 @@ async function drawLive(word, seed) {
   $("#ro-prompt").textContent = W;
   $("#ro-mode").textContent = "LIVE MODEL";
   $("#ro-attempt").textContent = `SEED ${seed}`;
-  $("#stroke-count").textContent = "00/12";
+  $("#stroke-count").textContent = `00/${pad2(DATA.meta.n_strokes)}`;
   $("#live-note").hidden = true;
   const v = $("#verdict"); v.className = "verdict info"; v.textContent = "ASKING THE MODEL…";
   const paper = $("#canvas").parentElement;
-  $("#poster").classList.add("gone");                // the old drawing stays, dimmed, while the model works
-  paper.classList.add("loading");
-  // a sleeping Space needs a while to wake up; say so rather than look broken
+  $("#poster").classList.add("gone");
+  paper.classList.add("loading");                    // the previous drawing stays, dimmed, while the model works
+  // a sleeping Space takes a while to wake up; say so rather than look broken
   const slow = setTimeout(() => { if (my === ticket) v.textContent = "WAKING THE MODEL (UP TO A MINUTE)…"; }, 4000);
   const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), 90000);
   try {
-    const url = await fetchStrip(word, seed, ctl.signal);
-    const im = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = url; });
+    const im = await loadImg(await fetchStrip(word, seed, ctl.signal), false);
     if (my !== ticket) return;
     paper.classList.remove("loading");
     setVerdict(null);
-    animate(im, { frames: 13, custom: true }, { prompt: word });
+    animate(im, { frames: DATA.meta.n_strokes + 1, live: true }, { prompt: word });
   } catch (e) {
     if (my !== ticket) return;
     paper.classList.remove("loading");
@@ -184,7 +181,7 @@ async function drawLive(word, seed) {
   } finally { clearTimeout(slow); clearTimeout(kill); }
 }
 
-async function show(p, a, play) {
+async function show(p, a) {
   ticket++;
   $("#canvas").parentElement.classList.remove("loading");
   $("#live-note").hidden = true;
@@ -198,11 +195,9 @@ async function show(p, a, play) {
   setVerdict(null);
   cancelAnimationFrame(raf);
   const im = await loadImg(at.strip);
-  if (cur.p !== p || cur.a !== a) return;           // user moved on while it loaded
-  // warm the cache for the next likely clicks
-  it.attempts.forEach(x => loadImg(x.strip));
+  if (cur.p !== p || cur.a !== a) return;           // the visitor moved on while it loaded
+  it.attempts.forEach(x => loadImg(x.strip));       // "Draw" again will want the other attempts
   animate(im, at, it);
-  if (!play) drawFrame(im, at.frames - 1);
 }
 
 function drawFrame(im, i, alpha = 1, clear = true) {
@@ -217,7 +212,7 @@ function setVerdict(at, it) {
   const v = $("#verdict");
   v.className = "verdict";
   if (!at) { v.textContent = "…"; return; }
-  if (at.custom) { v.classList.add("info"); v.textContent = "NOT JUDGED (UNSEEN WORD)"; return; }
+  if (at.live) { v.classList.add("info"); v.textContent = "NOT JUDGED (UNSEEN WORD)"; return; }
   const pct = Math.round(at.judge_p * 100);
   if (at.judge_ok) { v.classList.add("ok"); v.textContent = `${it.prompt.toUpperCase()} ✓ ${pct}%`; }
   else { v.classList.add("bad"); v.textContent = `${at.judge_guess.toUpperCase()} ✗ (WANTED ${it.prompt.toUpperCase()})`; }
@@ -225,21 +220,22 @@ function setVerdict(at, it) {
 
 function animate(im, at, it) {
   $("#poster").classList.add("gone");
-  const n = at.frames - 1;           // number of strokes
+  const n = at.frames - 1;            // frame 0 is the blank page, then one frame per stroke
   const STROKE = 560, HOLD = 110;     // ms
   const total = n * (STROKE + HOLD);
+  const finish = () => {
+    drawFrame(im, n); $("#stroke-count").textContent = `${pad2(n)}/${pad2(n)}`; setVerdict(at, it);
+  };
+  if (reduceMotion) { finish(); return; }
   $("#stroke-count").textContent = `00/${pad2(n)}`;
-  if (reduceMotion) {
-    drawFrame(im, n); $("#stroke-count").textContent = `${pad2(n)}/${pad2(n)}`; setVerdict(at, it); return;
-  }
   drawFrame(im, 0);
   const t0 = performance.now();
   let lastShown = -1;
   const tick = now => {
     const t = now - t0;
     if (t >= total) {
-      drawFrame(im, n); $("#stroke-count").textContent = `${pad2(n)}/${pad2(n)}`; setVerdict(at, it);
-      if (!at.custom) scheduleNext();
+      finish();
+      if (!at.live) scheduleNext();
       return;
     }
     const k = Math.floor(t / (STROKE + HOLD));
@@ -265,7 +261,7 @@ function buildTiles() {
   }).join("");
   ol.addEventListener("click", e => {
     const b = e.target.closest("button[data-i]"); if (!b) return;
-    stopAuto(); show(+b.dataset.i, 0, true);
+    stopAuto(); show(+b.dataset.i, 0);
     $("#demo").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
   });
   const { judge_ok: ok, judge_total: tot } = DATA.meta;
@@ -277,16 +273,17 @@ function buildTiles() {
 function buildBars() {
   const rows = [...RUNS.final].sort((a, b) => b.judge_acc - a.judge_acc);
   const meta = {
-    gradopt: ["Gradient optimisation", "per-drawing, about 32 s each · 80 drawings"],
-    robust: ["PPO, robust reward", "320 drawings · the agent on this page"],
-    naive: ["PPO, naive reward", "320 drawings · one CLIP, no augmentation"],
-    laptop: ["PPO, laptop preset", "320 drawings · smaller budget"],
-    grpo: ["GRPO, laptop preset", "320 drawings · no critic"],
-    random: ["Random strokes", "320 drawings · the baseline"],
+    gradopt: ["Gradient optimisation", "optimised per drawing, about 32 s each"],
+    robust: ["PPO, robust reward", "the agent on this page"],
+    naive: ["PPO, naive reward", "one CLIP, no augmentation"],
+    laptop: ["PPO, laptop preset", "smaller budget"],
+    grpo: ["GRPO, laptop preset", "no critic"],
+    random: ["Random strokes", "the baseline"],
   };
   const box = $("#bars");
   box.innerHTML = rows.map(r => {
-    const [name, sub] = meta[r.key] || [r.label, ""];
+    const [name, note] = meta[r.key] || [r.label, ""];
+    const sub = `${r.n} drawings · ${note}`;
     const cls = r.key === "robust" ? "lead" : r.key === "gradopt" ? "ref" : "";
     const pct = Math.round(r.judge_acc * 100);
     return `<div class="bar-row">
@@ -385,7 +382,7 @@ function buildLines() {
       const val = at(c, v), d = dots[c.key];
       if (val == null) { d.setAttribute("opacity", 0); return; }
       d.setAttribute("cx", x(v)); d.setAttribute("cy", y(val)); d.setAttribute("opacity", 1);
-      html += `<div><i style="background:${getComputedStyle(document.documentElement).getPropertyValue(SERIES_VARS[c.key])}"></i>${SHORT[c.key]} ${Math.round(val * 100)}%</div>`;
+      html += `<div><i style="background:${cssVar(SERIES_VARS[c.key])}"></i>${SHORT[c.key]} ${Math.round(val * 100)}%</div>`;
     });
     tip.innerHTML = html; tip.style.opacity = 1;
     const hr = host.getBoundingClientRect();
@@ -400,7 +397,7 @@ function buildLines() {
 
   // legend (always present for 2+ series) and table view
   $("#lines-legend").innerHTML = RUNS.curves.map(c =>
-    `<li><i style="border-color:${getComputedStyle(document.documentElement).getPropertyValue(SERIES_VARS[c.key])}"></i>${c.label}</li>`).join("");
+    `<li><i style="border-color:${cssVar(SERIES_VARS[c.key])}"></i>${c.label}</li>`).join("");
   const stops = [0.25, 0.5, 1, 1.4];
   const head = `<thead><tr><th>Steps (M)</th>${RUNS.curves.map(c => `<th>${SHORT[c.key]}</th>`).join("")}</tr></thead>`;
   const body = stops.map(s => `<tr><td>${s}</td>${RUNS.curves.map(c => { const v = at(c, s); return `<td>${v == null ? "n/a" : Math.round(v * 100) + "%"}</td>`; }).join("")}</tr>`).join("") +

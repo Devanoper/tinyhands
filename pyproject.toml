@@ -20,7 +20,7 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-demo = ["gradio>=4"]
+demo = ["gradio>=5"]
 log = ["tensorboard", "wandb"]
 dev = ["pytest"]
 

@@ -24,7 +24,7 @@ import torch
 
 from .drawers import draw_gradopt, draw_policy, draw_random
 from .prompts import ALL_PROMPTS, HELDOUT_PROMPTS, TRAIN_PROMPTS, short
-from .reward import CLIPReward, parse_model_spec
+from .reward import CLIPReward, make_reward, parse_model_spec
 from .utils import load_policy, save_grid
 
 
@@ -57,7 +57,6 @@ def main():
     judge = CLIPReward(ALL_PROMPTS, jname, jpre, n_aug=0, device=dev)
 
     # gradopt optimises the full training reward (ensemble + aug), like the agent did
-    from .reward import make_reward
     train_reward = make_reward(cfg["reward"], ALL_PROMPTS, device=dev, n_aug=max(cfg["n_aug"], 1),
                                mode=cfg["reward_mode"], clip_models=cfg["clip_models"],
                                center=cfg.get("center_prompt_emb", False))
