@@ -3,12 +3,12 @@
 
 const SPACE_URL = "https://huggingface.co/spaces/Devansh303/tinyhands";
 const LIVE_API = "https://devansh303-tinyhands.hf.space";   // draws words that have no stored drawing
-const LINKEDIN_URL = "";                                     // empty hides the footer link
+const LINKEDIN_URL = "https://www.linkedin.com/in/devansh-yadav-b31163280/";
 
 const $ = (s, r = document) => r.querySelector(s);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const SERIES_VARS = { robust: "--s1", naive: "--s2", laptop: "--s3", grpo: "--s4" };
-const SHORT = { robust: "PPO robust", naive: "PPO naive", laptop: "PPO laptop", grpo: "GRPO" };
+const SHORT = { robust: "PPO robust", naive: "PPO naive", laptop: "PPO small", grpo: "GRPO" };
 const cssVar = name => getComputedStyle(document.documentElement).getPropertyValue(name);
 
 let DATA = null, RUNS = null;
@@ -277,8 +277,8 @@ function buildBars() {
     gradopt: ["Gradient optimisation", "optimised per drawing, about 32 s each"],
     robust: ["PPO, robust reward", "the agent on this page"],
     naive: ["PPO, naive reward", "one CLIP, no augmentation"],
-    laptop: ["PPO, laptop preset", "smaller budget"],
-    grpo: ["GRPO, laptop preset", "no critic"],
+    laptop: ["PPO, smaller budget", "fewer environments per update"],
+    grpo: ["GRPO, smaller budget", "no critic"],
     random: ["Random strokes", "the baseline"],
   };
   const box = $("#bars");

@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="thumbs/sun.webp">
-<link rel="stylesheet" href="style.css?v=20261208b">
+<link rel="stylesheet" href="style.css?v=20261208c">
 </head>
 <body>
 <a class="skip" href="#demo">Skip to the demo</a>
@@ -80,7 +80,7 @@
       <figcaption class="mono tiny">The twenty words it learned are replayed with the verdict of a different CLIP (ViT-B-16, LAION-2B) that the agent never trained against, wrong verdicts included. Any other word is drawn live by the model on Hugging Face, and mostly comes out as a scribble (<a href="#notes">see why</a>).</figcaption>
     </figure>
   </div>
-  <ul class="stack mono tiny" aria-label="Built with"><li>PyTorch</li><li>PPO &amp; GRPO</li><li>Batched GPU renderer</li><li>open_clip reward + held-out judge</li><li>Kaggle T4&times;2</li><li>Gradio on Hugging Face</li></ul>
+  <ul class="stack mono tiny" aria-label="Built with"><li>PyTorch</li><li>PPO &amp; GRPO</li><li>Batched GPU renderer</li><li>open_clip reward + held-out judge</li><li>Gradio on Hugging Face</li></ul>
 </section>
 
 <!-- ============ STATEMENT (dark) ============ -->
@@ -269,8 +269,6 @@
         <p>Partly. It has different weights and different training data (LAION-2B against OpenAI&rsquo;s), but it is the same family of model (a Vision Transformer), so it can share some blind spots with the training CLIPs. A fully independent judge would be a person or a different kind of model.</p></details>
       <details><summary>Why do the drawings look like a toddler&rsquo;s?</summary>
         <p>Constraints, not styling: motor noise on every action, a wobble along each stroke, ten crayon colours, and twelve strokes.</p></details>
-      <details><summary>What did it take to train?</summary>
-        <p>About 8 hours on a Kaggle T4 for the main run, 76 minutes for the naive one, and about 4 hours each on an RTX 3050 laptop GPU for the PPO and GRPO comparisons. All 13 unit tests run offline in about a minute.</p></details>
       <details><summary>What would I do next?</summary>
         <p>Train on 100+ QuickDraw category names to test real generalisation, repeat each run over several seeds so that small differences can be called, and try larger groups for GRPO.</p></details>
       <details><summary>Can I run it?</summary>
@@ -299,7 +297,7 @@
   </div>
 </footer>
 
-<script src="fx.js?v=20261208b" defer></script>
-<script src="app.js?v=20261208b" defer></script>
+<script src="fx.js?v=20261208c" defer></script>
+<script src="app.js?v=20261208c" defer></script>
 </body>
 </html>

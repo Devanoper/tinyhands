@@ -1222,7 +1222,7 @@
   },
   {
    "key": "laptop",
-   "label": "PPO, robust (laptop preset)",
+   "label": "PPO, robust (smaller budget)",
    "points": [
     [
      0.001,
@@ -2232,7 +2232,7 @@
   },
   {
    "key": "grpo",
-   "label": "GRPO, robust (laptop preset)",
+   "label": "GRPO, robust (smaller budget)",
    "points": [
     [
      0.001,
@@ -3251,14 +3251,14 @@
   },
   {
    "key": "grpo",
-   "label": "GRPO, laptop preset",
+   "label": "GRPO, smaller budget",
    "judge_acc": 0.225,
    "train_acc": 0.394,
    "n": 320
   },
   {
    "key": "laptop",
-   "label": "PPO, laptop preset",
+   "label": "PPO, smaller budget",
    "judge_acc": 0.425,
    "train_acc": 0.694,
    "n": 320

@@ -37,8 +37,8 @@ PAPER = (245, 242, 235)
 RUNS = [
     ("robust", "PPO, robust reward", "runs/robust"),
     ("naive", "PPO, naive reward", "runs/naive"),
-    ("laptop", "PPO, robust (laptop preset)", "runs/robust_laptop"),
-    ("grpo", "GRPO, robust (laptop preset)", "runs/grpo"),
+    ("laptop", "PPO, robust (smaller budget)", "runs/robust_laptop"),
+    ("grpo", "GRPO, robust (smaller budget)", "runs/grpo"),
 ]
 
 
@@ -113,8 +113,8 @@ def export_runs(out: Path):
                        "points": [[round(steps[i], 3), round(acc[i], 4)] for i in keep]})
     # final numbers from the 16-per-prompt evals (train split, policy)
     final = []
-    for key, label, d in [("random", "Random strokes", "runs/robust"), ("grpo", "GRPO, laptop preset", "runs/grpo"),
-                          ("laptop", "PPO, laptop preset", "runs/robust_laptop"),
+    for key, label, d in [("random", "Random strokes", "runs/robust"), ("grpo", "GRPO, smaller budget", "runs/grpo"),
+                          ("laptop", "PPO, smaller budget", "runs/robust_laptop"),
                           ("naive", "PPO, naive reward", "runs/naive"), ("robust", "PPO, robust reward", "runs/robust")]:
         r = json.load(open(Path(d) / "eval16" / "results.json", encoding="utf-8"))
         rec = r["random/train"] if key == "random" else r["policy/train"]
