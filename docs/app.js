@@ -3,7 +3,6 @@
 
 const SPACE_URL = "https://huggingface.co/spaces/Devansh303/tinyhands";
 const LIVE_API = "https://devansh303-tinyhands.hf.space";   // draws words that have no stored drawing
-const LINKEDIN_URL = "https://www.linkedin.com/in/devansh-yadav-b31163280/";
 
 const $ = (s, r = document) => r.querySelector(s);
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -21,7 +20,6 @@ const imgCache = new Map();
 /* ---------- boot ---------- */
 async function boot() {
   setupReveal();                   // first, so nothing below can leave sections hidden
-  if (LINKEDIN_URL) { $("#linkedin").href = LINKEDIN_URL; $("#linkedin").hidden = false; }
   setupManifesto();
   try {
     [DATA, RUNS] = await Promise.all([

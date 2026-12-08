@@ -46,6 +46,7 @@ code { font: 0.86em var(--mono); background: rgba(11, 12, 16, 0.07); padding: 0.
 .top nav a { text-decoration: none; opacity: 0.92; }
 .top nav a:hover { opacity: 1; text-decoration: underline; text-underline-offset: 6px; text-decoration-color: var(--signal); }
 .ct { font: 400 12px var(--mono); opacity: 0.5; margin-left: 4px; }
+.ext-links { display: flex; gap: 8px; }
 .top .ext { font: 500 14px var(--display); text-decoration: none; border: 1px solid rgba(246, 241, 222, 0.5); border-radius: 99px; padding: 6px 14px; }
 .top .ext:hover { background: var(--signal); border-color: var(--signal); color: var(--ink); }
 
