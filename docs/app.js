@@ -2,7 +2,7 @@
    Data comes from data/drawings.json and data/runs.json, written by scripts/export_site.py. */
 
 // Fill these in when they exist. An empty value hides the link instead of leaving a dead one.
-const SPACE_URL = "";     // e.g. "https://huggingface.co/spaces/<you>/tinyhands"
+const SPACE_URL = "https://huggingface.co/spaces/Devansh303/tinyhands";     // e.g. "https://huggingface.co/spaces/<you>/tinyhands"
 const LINKEDIN_URL = "";  // e.g. "https://www.linkedin.com/in/<you>"
 
 const $ = (s, r = document) => r.querySelector(s);

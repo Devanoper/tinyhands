@@ -1,12 +1,19 @@
 """TinyHands demo: pick one of 20 prompts, watch a reinforcement-learning agent scribble it.
 
 Run locally:   python app.py   (set TINYHANDS_CKPT to choose a checkpoint)
-Hugging Face:  push this repo to a Gradio Space with checkpoints/tinyhands.pt
+Hugging Face:  deployed at https://huggingface.co/spaces/Devansh303/tinyhands (needs checkpoints/tinyhands.pt)
 """
 import os
 
 import gradio as gr
 import torch
+
+try:  # on Hugging Face ZeroGPU Spaces a GPU function must be declared
+    import spaces
+    gpu = spaces.GPU(duration=30)
+except ImportError:
+    def gpu(fn):
+        return fn
 
 from tinyhands.drawers import draw_policy
 from tinyhands.prompts import TRAIN_PROMPTS
@@ -14,10 +21,12 @@ from tinyhands.renderer import rerender
 from tinyhands.utils import to_pil, load_policy
 
 CKPT = os.environ.get("TINYHANDS_CKPT", "checkpoints/tinyhands.pt")
-DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+# The policy is tiny, so Spaces (ZeroGPU has no GPU at import time) run it on CPU.
+DEVICE = "cpu" if os.environ.get("SPACE_ID") else ("cuda" if torch.cuda.is_available() else "cpu")
 agent, cfg, encoder = load_policy(CKPT, DEVICE)
 
 
+@gpu
 def draw(prompt, shakiness, seed):
     prompt = prompt.strip() or "a sun"
     if not prompt.lower().startswith(("a ", "an ", "the ")):

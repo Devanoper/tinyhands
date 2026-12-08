@@ -7,7 +7,7 @@
 
 > A 1.2M-parameter policy learns to draw 20 concepts (sun, house, tree, fish, ...) from a CLIP reward alone. A *different* CLIP model, which the agent never trained against, recognises **73%** of its drawings, against **3%** for random strokes. It does **not** yet generalise to words it never trained on (see [Failure #2](#failure-2-no-zero-shot-generalisation)).
 
-**[Live demo](https://huggingface.co/spaces/YOUR_USERNAME/tinyhands)** · **[Training report](#results)** · **[Write-up](#what-i-learned)**
+**[Live demo](https://huggingface.co/spaces/Devansh303/tinyhands)** · **[Training report](#results)** · **[Write-up](#what-i-learned)**
 
 ---
 
