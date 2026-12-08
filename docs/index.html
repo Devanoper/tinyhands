@@ -15,6 +15,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="preload" as="image" href="thumbs/sun.webp">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -38,7 +39,7 @@
 <!-- ============ HERO (dark) ============ -->
 <section class="night hero" id="demo">
   <div class="wrap hero-grid">
-    <div class="hero-copy reveal">
+    <div class="hero-copy">
       <p class="kicker mono">THE DRAWING / 001</p>
       <h1>An agent that learned to draw from a&nbsp;reward, never from a&nbsp;drawing.</h1>
       <p class="lede">One crayon, twelve strokes, shaky hands. A 1.2-million-parameter policy chooses each stroke and a CLIP model scores the page. That score is the only thing it ever learned from.</p>
@@ -50,10 +51,11 @@
       <p class="cta-row"><a class="btn" href="#index">See all twenty &darr;</a><a class="link" href="#notes">Read how it failed &darr;</a></p>
     </div>
 
-    <figure class="stage reveal" aria-label="The agent drawing, stroke by stroke">
+    <figure class="stage" aria-label="The agent drawing, stroke by stroke">
       <div class="stage-main">
         <div class="paper">
           <canvas id="canvas" width="512" height="512" role="img" aria-label="Drawing canvas"></canvas>
+          <img class="poster" id="poster" src="thumbs/sun.webp" alt="" width="512" height="512">
           <span id="stage-id" class="tag-black mono">001 / SUN</span>
           <span class="pixels" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
         </div>
@@ -65,21 +67,20 @@
           <div><dt>JUDGE:</dt><dd id="verdict" class="verdict">…</dd></div>
         </dl>
       </div>
-      <form class="stage-controls" id="word-form" autocomplete="off">
-        <button type="button" id="prev" class="ghost" aria-label="Previous prompt">&lsaquo;</button>
-        <label class="picker"><span class="sr">Word to draw</span>
-          <input id="word" list="words" placeholder="type any word, or pick one" maxlength="40" spellcheck="false" autocapitalize="off">
-          <datalist id="words"></datalist></label>
-        <button type="button" id="next" class="ghost" aria-label="Next prompt">&rsaquo;</button>
-        <button type="submit" id="again" class="solid">Draw</button>
+      <form class="prompt-line" id="word-form" autocomplete="off">
+        <label for="word" class="caret" aria-hidden="true">&rsaquo;</label>
+        <input id="word" placeholder="type any word, then enter" maxlength="40" spellcheck="false" autocapitalize="off" aria-label="Word to draw">
+        <button type="submit" id="again" class="draw">Draw <span aria-hidden="true">&crarr;</span></button>
       </form>
-      <p class="chips mono tiny" id="chips"><span>Never seen:</span>
-        <button type="button" class="try" data-w="dragon">dragon</button><button type="button" class="try" data-w="pizza">pizza</button><button type="button" class="try" data-w="robot">robot</button><button type="button" class="try" data-w="banana">banana</button><button type="button" class="try" data-w="rocket">rocket</button>
-      </p>
+      <div class="stage-foot mono tiny">
+        <p class="chips" id="chips"><span>Never seen:</span><button type="button" class="try" data-w="dragon">dragon</button><button type="button" class="try" data-w="pizza">pizza</button><button type="button" class="try" data-w="robot">robot</button><button type="button" class="try" data-w="rocket">rocket</button></p>
+        <span class="steps"><button type="button" id="prev" class="step" aria-label="Previous word">&lsaquo;</button><button type="button" id="next" class="step" aria-label="Next word">&rsaquo;</button></span>
+      </div>
       <p class="live-note mono tiny" id="live-note" hidden></p>
-      <figcaption class="mono tiny">Pick one of the twenty words it learned, or type anything. The twenty are replayed with the verdict of a different CLIP (ViT-B-16, LAION-2B) that the agent never trained against, wrong verdicts included. Any other word is drawn live by the model on Hugging Face, and mostly comes out as a scribble (<a href="#notes">see why</a>).</figcaption>
+      <figcaption class="mono tiny">The twenty words it learned are replayed with the verdict of a different CLIP (ViT-B-16, LAION-2B) that the agent never trained against, wrong verdicts included. Any other word is drawn live by the model on Hugging Face, and mostly comes out as a scribble (<a href="#notes">see why</a>).</figcaption>
     </figure>
   </div>
+  <ul class="stack mono tiny" aria-label="Built with"><li>PyTorch</li><li>PPO &amp; GRPO</li><li>Batched GPU renderer</li><li>open_clip reward + held-out judge</li><li>Kaggle T4&times;2</li><li>Gradio on Hugging Face</li></ul>
 </section>
 
 <!-- ============ STATEMENT (dark) ============ -->
@@ -118,6 +119,7 @@
         <g class="ln"><path d="M210 76 V108 M210 168 V198 M116 138 H148 M272 138 H300 M242 221 H340"/><path class="dash" d="M84 168 V236"/></g>
         <g class="bx"><rect x="178" y="30" width="64" height="46"/><rect x="52" y="108" width="64" height="60"/><rect class="dark" x="148" y="108" width="124" height="60"/><rect x="300" y="108" width="64" height="60"/><rect x="178" y="198" width="64" height="46"/><rect class="ghost" x="340" y="198" width="64" height="46"/><rect x="50" y="236" width="68" height="38"/></g>
         <circle class="sig" id="sig1" cx="210" cy="221" r="22"/>
+        <circle class="ping" id="ping1" cx="210" cy="221" r="22"/><rect class="ping" id="ping1b" x="148" y="108" width="124" height="60"/>
         <rect class="pkt" id="pkt1" width="9" height="9" x="-5" y="-5"/><rect class="pkt blue" id="pkt1b" width="9" height="9" x="-5" y="-5"/>
         <g class="tx mono"><text x="210" y="58" text-anchor="middle">PAGE</text><text x="84" y="143" text-anchor="middle">ACTION</text><text class="inv" x="210" y="143" text-anchor="middle">STROKE</text><text x="332" y="143" text-anchor="middle">GRAIN</text><text x="210" y="226" text-anchor="middle">SCORE</text><text class="faint" x="372" y="226" text-anchor="middle">CLIP</text><text x="84" y="259" text-anchor="middle">NOISE</text></g>
       </svg>
@@ -143,7 +145,7 @@
         <rect class="block" id="block3" x="150" y="96" width="60" height="58"/>
         <g class="corner"><rect x="146" y="92" width="9" height="9"/><rect x="365" y="241" width="9" height="9"/><rect x="146" y="241" width="9" height="9"/></g>
         <g class="arcs" id="arcs3"><path d="M178 246 A 40 40 0 0 1 258 246"/><path d="M206 246 A 52 52 0 0 1 310 246"/><path d="M236 246 A 60 60 0 0 1 356 246"/></g>
-        <g class="riders" id="riders3"><rect width="9" height="9" x="-5" y="-5" class="r1"/><rect width="9" height="9" x="-5" y="-5" class="r2"/><rect width="9" height="9" x="-5" y="-5" class="r3"/></g>
+        <circle id="tip3" class="tip" r="3.5" cx="-10" cy="-10"/>
         <g class="tag"><rect x="258" y="72" width="112" height="26"/></g>
         <g class="tx mono"><text class="inv" x="314" y="89" text-anchor="middle">SCORE / CLIP</text><text class="faint" x="338" y="118" text-anchor="middle">&Delta; PER STROKE</text><text class="tiny-t" x="154" y="146">MINUS MEAN</text></g>
       </svg>

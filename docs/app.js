@@ -14,7 +14,8 @@ const SHORT = { robust: "PPO robust", naive: "PPO naive", laptop: "PPO laptop", 
 
 let DATA = null, RUNS = null;
 let cur = { p: 0, a: 0 };
-let ticket = 0;                       // newest request wins when the user clicks quickly
+let ticket = 0;
+let auto = !matchMedia("(prefers-reduced-motion: reduce)").matches, autoTimer = 0, heroOn = true;                       // newest request wins when the user clicks quickly
 let raf = 0;
 const imgCache = new Map();
 
@@ -89,18 +90,37 @@ function loadImg(url) {
 
 function buildPicker() {
   const n = DATA.items.length, input = $("#word");
-  $("#words").innerHTML = DATA.items.map(it => `<option value="${it.prompt}">`).join("");
-  $("#prev").addEventListener("click", () => show(cur.p < 0 ? n - 1 : (cur.p + n - 1) % n, 0, true));
-  $("#next").addEventListener("click", () => show(cur.p < 0 ? 0 : (cur.p + 1) % n, 0, true));
-  $("#word-form").addEventListener("submit", e => { e.preventDefault(); go(input.value); });
-  // picking an entry from the list draws it straight away
-  input.addEventListener("input", e => {
-    if (e.inputType === "insertReplacementText" || (!e.inputType && input.value)) go(input.value);
-  });
+  $("#prev").addEventListener("click", () => { stopAuto(); show(cur.p < 0 ? n - 1 : (cur.p + n - 1) % n, 0, true); });
+  $("#next").addEventListener("click", () => { stopAuto(); show(cur.p < 0 ? 0 : (cur.p + 1) % n, 0, true); });
+  $("#word-form").addEventListener("submit", e => { e.preventDefault(); stopAuto(); go(input.value); });
+  input.addEventListener("focus", stopAuto);
   $("#chips").addEventListener("click", e => {
     const b = e.target.closest("button[data-w]"); if (!b) return;
-    input.value = b.dataset.w; go(b.dataset.w);
+    stopAuto(); input.value = b.dataset.w; go(b.dataset.w);
   });
+  // keyboard: arrows step through the twenty, "/" jumps to the prompt line
+  addEventListener("keydown", e => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return;
+    const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement.tagName);
+    if (e.key === "/" && !typing) { e.preventDefault(); input.focus(); input.select(); }
+    else if (!typing && heroOn && e.key === "ArrowRight") $("#next").click();
+    else if (!typing && heroOn && e.key === "ArrowLeft") $("#prev").click();
+  });
+  // idle autoplay runs only while the hero is on screen
+  new IntersectionObserver(es => { heroOn = es[0].isIntersecting; }, { threshold: 0.2 }).observe($("#demo"));
+}
+
+function stopAuto() { auto = false; clearTimeout(autoTimer); }
+
+// After a drawing finishes it is held for a few seconds, then the next word starts, until the visitor takes over.
+function scheduleNext() {
+  if (!auto) return;
+  clearTimeout(autoTimer);
+  autoTimer = setTimeout(function next() {
+    if (!auto) return;
+    if (!heroOn || document.hidden) { autoTimer = setTimeout(next, 1000); return; }
+    show((cur.p + 1) % DATA.items.length, 0, true);
+  }, 4200);
 }
 
 /* A known word replays its stored drawing; anything else goes to the live model. */
@@ -142,7 +162,7 @@ async function drawLive(word, seed) {
   $("#live-note").hidden = true;
   const v = $("#verdict"); v.className = "verdict info"; v.textContent = "ASKING THE MODEL…";
   const paper = $("#canvas").parentElement;
-  { const c = $("#canvas"), x = c.getContext("2d"); x.globalAlpha = 1; x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); }  // blank page
+  $("#poster").classList.add("gone");                // the old drawing stays, dimmed, while the model works
   paper.classList.add("loading");
   // a sleeping Space needs a while to wake up; say so rather than look broken
   const slow = setTimeout(() => { if (my === ticket) v.textContent = "WAKING THE MODEL (UP TO A MINUTE)…"; }, 4000);
@@ -204,6 +224,7 @@ function setVerdict(at, it) {
 }
 
 function animate(im, at, it) {
+  $("#poster").classList.add("gone");
   const n = at.frames - 1;           // number of strokes
   const STROKE = 560, HOLD = 110;     // ms
   const total = n * (STROKE + HOLD);
@@ -217,13 +238,15 @@ function animate(im, at, it) {
   const tick = now => {
     const t = now - t0;
     if (t >= total) {
-      drawFrame(im, n); $("#stroke-count").textContent = `${pad2(n)}/${pad2(n)}`; setVerdict(at, it); return;
+      drawFrame(im, n); $("#stroke-count").textContent = `${pad2(n)}/${pad2(n)}`; setVerdict(at, it);
+      if (!at.custom) scheduleNext();
+      return;
     }
     const k = Math.floor(t / (STROKE + HOLD));
     const local = (t - k * (STROKE + HOLD)) / STROKE;
     drawFrame(im, k);
     if (local > 0) drawFrame(im, k + 1, ease(Math.min(1, local)), false);
-    if (k !== lastShown) { lastShown = k; $("#stroke-count").textContent = `${pad2(k + 1)}/${pad2(n)}`; dispatchEvent(new Event("tinyhands:stroke")); }
+    if (k !== lastShown) { lastShown = k; $("#stroke-count").textContent = `${pad2(k + 1)}/${pad2(n)}`; }
     raf = requestAnimationFrame(tick);
   };
   raf = requestAnimationFrame(tick);
@@ -242,7 +265,7 @@ function buildTiles() {
   }).join("");
   ol.addEventListener("click", e => {
     const b = e.target.closest("button[data-i]"); if (!b) return;
-    show(+b.dataset.i, 0, true);
+    stopAuto(); show(+b.dataset.i, 0, true);
     $("#demo").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
   });
   const { judge_ok: ok, judge_total: tot } = DATA.meta;
