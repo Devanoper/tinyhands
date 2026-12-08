@@ -5,15 +5,18 @@ Hugging Face:  https://huggingface.co/spaces/Devansh303/tinyhands (with checkpoi
 """
 import base64
 import io
+import json
 import os
 
 import gradio as gr
+import numpy as np
 import torch
 from PIL import Image
 
 from tinyhands.drawers import draw_policy
-from tinyhands.prompts import TRAIN_PROMPTS, short
+from tinyhands.prompts import ALL_PROMPTS, TRAIN_PROMPTS, short
 from tinyhands.renderer import rerender
+from tinyhands.reward import CLIPReward, parse_model_spec
 from tinyhands.utils import load_policy, to_pil
 
 try:
@@ -27,6 +30,8 @@ DEVICE = "cpu" if os.environ.get("SPACE_ID") else ("cuda" if torch.cuda.is_avail
 FRAME = 256  # px per frame in the strip, same as docs/strips/*.webp
 
 agent, cfg, encoder = load_policy(CKPT, DEVICE)
+# The held-out judge that graded the agent's drawings, over the same 25 labels as the evaluation.
+judge = CLIPReward(ALL_PROMPTS, *parse_model_spec("ViT-B-16:laion2b_s34b_b88k"), n_aug=0, device=DEVICE, center=False)
 
 if spaces:
     # ZeroGPU refuses to start a Space without a GPU function. This one is never called, so the
@@ -66,6 +71,23 @@ def strip(prompt: str, shakiness: float = 1.0, seed: int = 0) -> str:
     return "data:image/webp;base64," + base64.b64encode(buf.getvalue()).decode()
 
 
+def guess(image: str) -> str:
+    """Ask the judge what a visitor's drawing is. Takes a PNG data URL, returns JSON: the top 5 labels.
+    The drawing is shrunk to the agent's 64x64 canvas first, so it is judged exactly like the agent's."""
+    head, _, data = (image or "").partition(",")
+    if head != "data:image/png;base64" or not data or len(data) > 2_000_000:
+        raise gr.Error("expected a PNG data URL")
+    im = Image.open(io.BytesIO(base64.b64decode(data))).convert("RGBA")
+    page = Image.new("RGBA", im.size, (255, 255, 255, 255))
+    page.alpha_composite(im)
+    page = page.convert("RGB").resize((cfg["res"], cfg["res"]), Image.BICUBIC)
+    x = torch.from_numpy(np.asarray(page, dtype=np.float32) / 255).permute(2, 0, 1)[None].to(DEVICE)
+    p = judge.logits(x).softmax(-1)[0]
+    top = p.topk(5)
+    return json.dumps([{"label": short(ALL_PROMPTS[i]), "p": round(float(v), 4)}
+                       for v, i in zip(top.values.tolist(), top.indices.tolist())])
+
+
 with gr.Blocks(title="TinyHands") as demo:
     gr.Markdown(
         "# TinyHands\n"
@@ -86,7 +108,8 @@ with gr.Blocks(title="TinyHands") as demo:
             img = gr.Image(label="Canvas", type="pil", height=384)
             status = gr.Markdown()
     btn.click(draw, [prompt, shaky, seed], [img, status])
-    gr.api(strip, api_name="strip")
+    gr.api(strip, api_name="strip")   # the website's live drawings
+    gr.api(guess, api_name="judge")   # the website's "your turn" canvas
 
 if __name__ == "__main__":
     demo.launch()

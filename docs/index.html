@@ -16,7 +16,7 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="preload" as="image" href="thumbs/sun.webp">
-<link rel="stylesheet" href="style.css?v=20261208d">
+<link rel="stylesheet" href="style.css?v=20261208e">
 </head>
 <body>
 <a class="skip" href="#demo">Skip to the demo</a>
@@ -26,6 +26,7 @@
   <nav aria-label="Sections">
     <a href="#demo">Demo</a>
     <a href="#index">Index <span class="ct">[ 20 ]</span></a>
+    <a href="#draw">Draw</a>
     <a href="#built">Built</a>
     <a href="#results">Results</a>
     <a href="#notes">Failures <span class="ct">[ 3 ]</span></a>
@@ -103,6 +104,40 @@
       <p id="index-summary" class="sub">Each tile is its cleanest attempt. Click one to watch it being drawn.</p>
     </header>
     <ol class="tiles" id="tiles"></ol>
+  </div>
+</section>
+
+<!-- ============ YOUR TURN (light, drawing pad) ============ -->
+<section class="light block" id="draw">
+  <div class="wrap">
+    <header class="block-head reveal">
+      <p class="label mono">YOUR TURN / 25 WORDS</p>
+      <h2>Now you draw.</h2>
+      <p class="sub">Same rules as the agent: ten crayons, twelve strokes. Then the judge that graded it guesses what you drew. Nothing you draw is saved.</p>
+    </header>
+    <div class="pad reveal">
+      <div>
+        <div class="paper pad-paper">
+          <canvas id="pad" width="512" height="512" aria-label="Drawing pad. Draw with a mouse, finger or pen."></canvas>
+          <span class="tag-black mono" id="pad-count">00/12 STROKES</span>
+        </div>
+        <div class="pad-tools">
+          <div class="swatches" id="swatches" aria-label="Crayon colour"></div>
+          <div class="pad-btns">
+            <button type="button" class="ghost small" id="pad-size" aria-pressed="false">Thick</button>
+            <button type="button" class="ghost small" id="pad-undo" disabled>Undo</button>
+            <button type="button" class="ghost small" id="pad-clear" disabled>Clear</button>
+          </div>
+        </div>
+      </div>
+      <div class="pad-side">
+        <button type="button" class="btn ask" id="pad-ask" disabled>Ask the judge</button>
+        <div class="pad-result" id="pad-result" aria-live="polite">
+          <p class="mono tiny muted">It picks from these 25 words, the 20 the agent learned and 5 it never saw:</p>
+          <p class="words mono tiny" id="pad-words"></p>
+        </div>
+      </div>
+    </div>
   </div>
 </section>
 
@@ -300,7 +335,7 @@
   </div>
 </footer>
 
-<script src="fx.js?v=20261208d" defer></script>
-<script src="app.js?v=20261208d" defer></script>
+<script src="fx.js?v=20261208e" defer></script>
+<script src="app.js?v=20261208e" defer></script>
 </body>
 </html>

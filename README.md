@@ -145,7 +145,7 @@ tinyhands/
   drawers.py    policy / random / gradient-optimisation drawers
   evaluate.py   held-out-judge evaluation, galleries, hall of hacks
   make_gif.py   stroke-by-stroke and training-progress GIFs
-app.py          Gradio demo (also serves the strip endpoint the project page uses for unseen words)
+app.py          Gradio demo, plus the endpoints the project page calls: strip (draws unseen words) and judge (guesses visitors' drawings)
 scripts/
   export_site.py  exports drawings, judge verdicts and charts for the project page
 docs/           the project page (static, served by GitHub Pages)

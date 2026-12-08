@@ -35,6 +35,7 @@ async function boot() {
   buildTiles();
   buildBars();
   buildLines();
+  buildPad();
   show(0, 0);
 }
 
@@ -130,16 +131,17 @@ function go(raw) {
   else drawLive(word, cur.p < 0 && cur.word === word ? cur.seed + 1 : 0);
 }
 
-async function fetchStrip(word, seed, signal) {
-  const post = await fetch(`${LIVE_API}/gradio_api/call/strip`, {
+// Call an endpoint on the Hugging Face Space (Gradio's two-step HTTP API) and return its result.
+async function callSpace(api, data, signal) {
+  const post = await fetch(`${LIVE_API}/gradio_api/call/${api}`, {
     method: "POST", headers: { "Content-Type": "application/json" }, signal,
-    body: JSON.stringify({ data: [word, 1, seed] }),
+    body: JSON.stringify({ data }),
   });
   if (!post.ok) throw new Error("HTTP " + post.status);
   const { event_id } = await post.json();
-  const res = await fetch(`${LIVE_API}/gradio_api/call/strip/${event_id}`, { signal });
+  const res = await fetch(`${LIVE_API}/gradio_api/call/${api}/${event_id}`, { signal });
   if (!res.ok) throw new Error("HTTP " + res.status);
-  // The reply is a server-sent event stream; the "complete" event carries a data: URL of the strip.
+  // The reply is a server-sent event stream; the "complete" event carries the result.
   const m = (await res.text()).match(/event: complete\s+data: (.*)/);
   if (!m) throw new Error("no result");
   return JSON.parse(m[1])[0];
@@ -165,7 +167,7 @@ async function drawLive(word, seed) {
   const slow = setTimeout(() => { if (my === ticket) v.textContent = "WAKING THE MODEL (UP TO A MINUTE)…"; }, 4000);
   const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), 90000);
   try {
-    const im = await loadImg(await fetchStrip(word, seed, ctl.signal), false);
+    const im = await loadImg(await callSpace("strip", [word, 1, seed], ctl.signal), false);
     if (my !== ticket) return;
     paper.classList.remove("loading");
     setVerdict(null);
@@ -266,6 +268,107 @@ function buildTiles() {
   const { judge_ok: ok, judge_total: tot } = DATA.meta;
   $("#index-summary").textContent =
     `Each tile is the cleanest attempt. The number is how many of its ${DATA.items[0].attempts.length} attempts the independent judge recognised. Across all ${tot} attempts, ${ok} were recognised and ${tot - ok} were not, and the misses are on this page too. Click a tile to watch it being drawn.`;
+}
+
+/* ---------- your turn: a drawing pad the judge guesses ---------- */
+// Same ten crayons as tinyhands/renderer.py, and the 5 held-out words from tinyhands/prompts.py.
+const CRAYONS = [["black", "#231f20"], ["red", "#ed2939"], ["orange", "#ff8833"], ["yellow", "#fcdc28"], ["green", "#1cac78"],
+  ["blue", "#1f75fe"], ["purple", "#7442c8"], ["brown", "#965a38"], ["pink", "#f780a1"], ["sky blue", "#6ec8eb"]];
+const HELDOUT = ["dog", "rocket", "ice cream cone", "airplane", "spider"];
+
+function buildPad() {
+  const c = $("#pad"), ctx = c.getContext("2d");
+  const maxStrokes = DATA.meta.n_strokes;
+  let strokes = [], live = null, color = CRAYONS[0][1], thick = false, asking = 0;
+
+  $("#pad-words").textContent = [...DATA.items.map(it => it.prompt), ...HELDOUT].join(" · ");
+  $("#swatches").innerHTML = CRAYONS.map(([name, hex], i) =>
+    `<button type="button" class="swatch" style="background:${hex}" data-c="${hex}" aria-label="${name}" aria-pressed="${i === 0}"></button>`).join("");
+  $("#swatches").addEventListener("click", e => {
+    const b = e.target.closest("[data-c]"); if (!b) return;
+    color = b.dataset.c;
+    $("#swatches").querySelectorAll("[data-c]").forEach(x => x.setAttribute("aria-pressed", x === b));
+  });
+  $("#pad-size").addEventListener("click", e => {
+    thick = !thick; e.currentTarget.setAttribute("aria-pressed", thick);
+  });
+
+  const drawStroke = s => {
+    ctx.strokeStyle = s.color; ctx.lineWidth = s.w; ctx.lineCap = ctx.lineJoin = "round"; ctx.globalAlpha = 0.9;
+    ctx.beginPath();
+    s.pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    if (s.pts.length === 1) ctx.lineTo(s.pts[0][0] + 0.1, s.pts[0][1]);   // a tap leaves a dot
+    ctx.stroke(); ctx.globalAlpha = 1;
+  };
+  const paint = () => {
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, c.width, c.height);
+    strokes.forEach(drawStroke); if (live) drawStroke(live);
+  };
+  const update = () => {
+    $("#pad-count").textContent = `${pad2(strokes.length)}/${pad2(maxStrokes)} STROKES`;
+    $("#pad-ask").disabled = !strokes.length || asking;
+    $("#pad-undo").disabled = $("#pad-clear").disabled = !strokes.length;
+    if ($("#pad-result .guess")) $("#pad-result").classList.add("stale");   // the shown guess is for an older drawing
+  };
+  const pos = e => {
+    const r = c.getBoundingClientRect();
+    return [(e.clientX - r.left) / r.width * c.width, (e.clientY - r.top) / r.height * c.height];
+  };
+
+  c.addEventListener("pointerdown", e => {
+    if (strokes.length >= maxStrokes) { $("#pad-count").classList.remove("full"); void c.offsetWidth; $("#pad-count").classList.add("full"); return; }
+    try { c.setPointerCapture(e.pointerId); } catch (_) { /* synthetic events have no capturable pointer */ }
+    // the agent's strokes are 2% to 8% of the page wide
+    live = { color, w: (thick ? 0.07 : 0.035) * c.width, pts: [pos(e)] };
+    paint();
+  });
+  c.addEventListener("pointermove", e => { if (live) { live.pts.push(pos(e)); paint(); } });
+  const end = () => { if (!live) return; strokes.push(live); live = null; paint(); update(); };
+  c.addEventListener("pointerup", end); c.addEventListener("pointercancel", end);
+  $("#pad-undo").addEventListener("click", () => { strokes.pop(); paint(); update(); });
+  $("#pad-clear").addEventListener("click", () => { strokes = []; paint(); update(); });
+  $("#pad-ask").addEventListener("click", ask);
+  paint();
+
+  async function ask() {
+    const my = ++asking, box = $("#pad-result");
+    const small = document.createElement("canvas");
+    small.width = small.height = 256;
+    small.getContext("2d").drawImage(c, 0, 0, 256, 256);
+    $("#pad-ask").disabled = true;
+    box.classList.remove("stale");
+    box.innerHTML = `<p class="mono tiny muted pad-wait">ASKING THE JUDGE…</p>`;
+    const slow = setTimeout(() => { if (my === asking) box.innerHTML = `<p class="mono tiny muted pad-wait">WAKING THE MODEL (UP TO A MINUTE)…</p>`; }, 4000);
+    const ctl = new AbortController(), kill = setTimeout(() => ctl.abort(), 90000);
+    try {
+      const top = JSON.parse(await callSpace("judge", [small.toDataURL("image/png")], ctl.signal));
+      if (my === asking) showGuess(top);
+    } catch (e) {
+      if (my === asking) box.innerHTML = `<p class="live-note dark">Could not reach the judge (the Space may be asleep or busy). Try again in a minute.</p>`;
+    } finally {
+      clearTimeout(slow); clearTimeout(kill);
+      if (my === asking) { asking = 0; $("#pad-ask").disabled = !strokes.length; }
+    }
+  }
+
+  function showGuess(top) {
+    const best = top[0], i = DATA.items.findIndex(it => it.prompt === best.label);
+    const pct = p => (p < 0.01 ? "<1" : p > 0.99 ? ">99" : Math.round(p * 100)) + "%";
+    const agent = i >= 0
+      ? `<button type="button" class="agent-cmp" data-i="${i}"><img src="thumbs/${DATA.items[i].slug}.webp" alt="" width="96" height="96">
+           <span>The agent&rsquo;s ${best.label}<small class="mono">watch it draw &uarr;</small></span></button>`
+      : `<p class="mono tiny muted">The agent never learned &ldquo;${best.label}&rdquo;, so there is no drawing of its own to compare.</p>`;
+    $("#pad-result").innerHTML = `
+      <p class="label mono">THE JUDGE SAYS</p>
+      <p class="guess">${best.label}<small>${pct(best.p)} sure</small></p>
+      <ol class="guess-bars">${top.map(g => `<li><span>${g.label}</span><i style="width:${Math.max(1, g.p * 100)}%"></i><span>${pct(g.p)}</span></li>`).join("")}</ol>
+      ${agent}`;
+    const b = $("#pad-result .agent-cmp");
+    if (b) b.addEventListener("click", () => {
+      stopAuto(); show(+b.dataset.i, 0);
+      $("#demo").scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    });
+  }
 }
 
 /* ---------- bar chart ---------- */
